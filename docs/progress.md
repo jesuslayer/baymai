@@ -2,6 +2,14 @@
 
 ## Completado
 
+## Estado real del MVP
+
+- El chat todavía no procesa mensajes: muestra una respuesta fija/de demostración.
+- La revisión de documentos usa datos fijos y no procesa el archivo elegido.
+- No existe detección automática de frases de emergencia; actualmente solo hay un botón manual.
+- Los datos se guardan en AsyncStorage sin cifrado.
+- No se ha iniciado SQLite, OCR ni IA.
+
 - Proyecto Expo + TypeScript creado.
 - Navegación entre Asistente, Expediente y Ajustes.
 - Chat con datos simulados.
