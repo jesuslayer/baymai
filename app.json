@@ -41,7 +41,8 @@
           "enableOpenCLAndHexagon": true
         }
       ],
-      "expo-dev-client"
+      "expo-dev-client",
+      "expo-splash-screen"
     ],
     "experiments": {
       "typedRoutes": true

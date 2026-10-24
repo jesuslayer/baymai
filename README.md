@@ -7,7 +7,11 @@ Documentación: `docs/` (`product-spec`, `architecture`, `data-model`, `ai-spec`
 ## Requisitos
 
 - Node 22.13+ o 24.3+ y npm.
-- Para el build nativo Android: Android Studio (JDK incluido), SDK 36, NDK 27.1.12297006, CMake 3.22.1. Variables de usuario `JAVA_HOME` (…\Android Studio\jbr) y `ANDROID_HOME` (…\Android\Sdk).
+- Para el build nativo Android en Windows (lo que hizo falta de verdad):
+  - Android Studio con SDK 36/37, NDK 27.1.12297006 y **CMake 3.31.6** (el 3.22 trae un `ninja` sin soporte de rutas largas y falla con "Filename longer than 260 characters"). Pon `cmake.dir=C:/…/Android/Sdk/cmake/3.31.6` en `android/local.properties`.
+  - Un **JDK 17** además del JDK 21 de Android Studio: el plugin de Gradle de React Native lo exige. Descomprime Temurin 17 en `%USERPROFILE%\.jdks` y añade `org.gradle.java.installations.paths=C:/Users/<tu usuario>/.jdks/jdk-17…` en `%USERPROFILE%\.gradle\gradle.properties`.
+  - **Python 3** real en el PATH (no el alias de la Microsoft Store): lo necesita el CMake de llama.rn.
+  - Variables de usuario `JAVA_HOME` (…\Android Studio\jbr) y `ANDROID_HOME` (…\Android\Sdk). Rutas largas de Windows habilitadas.
 
 ## Instalar
 

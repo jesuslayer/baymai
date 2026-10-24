@@ -44,6 +44,16 @@
 - Flujo de documentos: `documentStore` (copia a `files/documents/`), `AnalysisService` (DRAFT → WAITING_CONSENT → PROCESSING_LOCAL → NEEDS_REVIEW/FAILED → SAVED/DISCARDED), `analysisSchema` (JSON Schema + normalizador tolerante), `PdfRasterizer` (carga perezosa del módulo nativo).
 - Pantalla de revisión con consentimiento, listas editables por entidad, confianza por campo y guardado con `confirmed = true` y `document_id`.
 
+### 2026-10-24 · Sesión 5
+- Fase 3 implementada: `ModelManager` (catálogo Gemma 3 1B / Gemma 4 E2B + mmproj, descarga con consentimiento, pausa/reanudar/cancelar/borrar), `LocalLLMProvider` sobre llama.rn 0.13.0-rc.8 (chat en streaming, extracción con JSON Schema y proyector de visión), selector de proveedor y tarjetas de modelo en Ajustes. `app.json` con SQLCipher, llama.rn, build-properties y dev-client.
+- Nuevo módulo de **advertencias offline** (`drugKnowledge.ts` + `InteractionChecker.ts`): ~60 fármacos, ~60 interacciones, reacciones cruzadas con alergias y precauciones OTC, con severidad y fuente; integrado en el chat (tarjeta "Advertencias documentadas") y al guardar medicamentos. 9 pruebas nuevas (46 en total).
+- Build Android nativo en Windows, obstáculos resueltos uno a uno:
+  1. `npm install llama.rn` falla por el `tar` de Git Bash y por el paquete iOS → instalación con `--ignore-scripts` + script de artefactos solo Android desde PowerShell.
+  2. Gradle exige **JDK 17** (Android Studio trae 21) → Temurin 17 en `~/.jdks` + `org.gradle.java.installations.paths`.
+  3. CMake de llama.rn exige **Python 3** real en PATH.
+  4. `ninja` 1.10 de CMake 3.22 no soporta rutas largas → CMake 3.31.6 vía `cmake.dir` en `local.properties`.
+- Emulador `Medium_Phone_API_36.1` con RAM subida a 6 GB (backup `config.ini.bak-medvault`).
+
 ## Siguiente
 
 1. Fase 3: `llama.rn` + `ModelManager` (descarga con consentimiento) + `LocalLLMProvider` (Gemma 3 1B texto; Gemma 4 E2B + mmproj visión). Selector de proveedor en Ajustes.

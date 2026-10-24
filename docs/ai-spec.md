@@ -37,6 +37,18 @@ La interfaz común es `src/infrastructure/ai/AIProvider.ts` (`chat`, `analyzeDoc
 2. **Después del modelo**: `sanitizeReply` elimina frases que diagnostican, recetan, cambian dosis, suspenden tratamientos o afirman seguridad, y las sustituye por una frase segura. Las frases negadas ("no puedo confirmar si es segura") están exentas. Añade el aviso "Esta información es informativa y no sustituye a tu médico."
 3. El modelo puede marcar `[EMERGENCIA]` al inicio de su respuesta; la app lo interpreta como tarjeta de emergencia y quita el marcador.
 
+## Referencia offline de interacciones y precauciones
+
+`src/domain/drugKnowledge.ts` + `src/application/InteractionChecker.ts`. Pensado para personas sin conocimientos médicos: cuando el usuario nombra un medicamento ("¿puedo tomar ibuprofeno?", "efectos secundarios de…") o guarda uno nuevo, la app lo cruza con su expediente.
+
+- Base curada: ~60 medicamentos de uso común (genéricos y marcas de Latinoamérica y España), ~60 reglas de interacción por clase farmacológica, 4 reglas de reacción cruzada con alergias registradas y 10 precauciones de medicamentos de venta libre. Fuentes citadas en cada regla: fichas técnicas (FDA / EMA / AEMPS) y Formulario Modelo de la OMS.
+- Cada advertencia lleva severidad (alta / media / baja), explicación en lenguaje llano, qué hacer ("coméntalo con…") y fuente. Nunca una instrucción de dosis.
+- Si no hay regla, la respuesta dice explícitamente que la lista es limitada y que no significa que la combinación sea segura.
+- El proveedor de reglas responde con el informe; el modelo local lo recibe como bloque "ADVERTENCIAS DOCUMENTADAS" con la orden de usarlo tal cual y no inventar otras.
+- Al guardar medicamentos desde un documento se revisa el expediente completo y se avisa en el chat.
+
+Límites: no sustituye a una base de datos farmacológica completa; es un primer aviso para que la persona pregunte a su médico o farmacéutico con información concreta.
+
 ## Análisis de documentos
 
 - Estados: `DRAFT → WAITING_CONSENT → PROCESSING_LOCAL → NEEDS_REVIEW | FAILED → SAVED | DISCARDED`.
