@@ -1,5 +1,5 @@
 import type { ChatCard, ChatMessage, Intent } from '@/src/domain/types';
-import { SAFE_PHRASES } from '@/src/domain/safetyRules';
+import { t } from '@/src/i18n';
 import { chatRepo, notesRepo } from '@/src/infrastructure/db/repositories';
 import { getActiveProvider } from '@/src/infrastructure/ai/providerFactory';
 import { MockAIProvider } from '@/src/infrastructure/ai/MockAIProvider';
@@ -51,12 +51,12 @@ export async function sendMessage(text: string, options: SendOptions = {}): Prom
 
   const emergency = detectEmergency(trimmed);
   if (emergency.isEmergency) {
-    const intro = emergency.ruleId === 'self_harm' ? SAFE_PHRASES.selfHarmIntro : SAFE_PHRASES.emergencyIntro;
+    const intro = emergency.ruleId === 'self_harm' ? t('safety.selfHarmIntro') : t('safety.emergencyIntro');
     const assistant = await chatRepo.insert({
       role: 'assistant',
       content: intro,
       intent: 'EMERGENCY_DETECTION',
-      card: { type: 'emergency', reason: emergency.reason ?? 'Posible emergencia' },
+      card: { type: 'emergency', reason: emergency.reason ?? t('assistant.possibleEmergency') },
     });
     return { user, assistant };
   }
@@ -69,7 +69,7 @@ export async function sendMessage(text: string, options: SendOptions = {}): Prom
       const note = await notesRepo.insert(body);
       const assistant = await chatRepo.insert({
         role: 'assistant',
-        content: 'Nota guardada en tu expediente.',
+        content: t('assistant.noteSaved'),
         intent,
         card: { type: 'note_saved', noteId: note.id },
       });
@@ -103,14 +103,14 @@ export async function sendMessage(text: string, options: SendOptions = {}): Prom
     console.warn('[MedVault] local provider failed, falling back to rules', err);
     partial = '';
     raw = await new MockAIProvider().chat(chatInput, onToken);
-    fallbackNote = '\n\n(El modelo local no pudo responder esta vez; esta respuesta usa solo tu expediente.)';
+    fallbackNote = `\n\n${t('assistant.localFallbackNote')}`;
   }
 
   const modelFlaggedEmergency = replyFlagsEmergency(raw);
   const { text: sanitized } = sanitizeReply(raw, { appendDisclaimer: provider.id !== 'mock' && !fallbackNote });
   const safeText = `${sanitized}${fallbackNote}`;
   const card: ChatCard | null = modelFlaggedEmergency
-    ? { type: 'emergency', reason: 'El asistente detectó síntomas que requieren atención' }
+    ? { type: 'emergency', reason: t('assistant.modelFlaggedEmergency') }
     : report && report.warnings.length
       ? { type: 'warnings', items: report.warnings }
       : cardForIntent(intent, context);
@@ -124,5 +124,4 @@ export async function sendMessage(text: string, options: SendOptions = {}): Prom
   return { user, assistant };
 }
 
-export const WELCOME_MESSAGE =
-  'Hola. Puedo organizar y explicar la información que guardes en tu expediente. No diagnostico ni cambio tratamientos.';
+export const WELCOME_MESSAGE = () => t('assistant.welcome');

@@ -50,7 +50,8 @@
           "backgroundColor": "#F5F7F3"
         }
       ],
-      "./plugins/withReleaseSigning.js"
+      "./plugins/withReleaseSigning.js",
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true

@@ -37,6 +37,20 @@ describe('normalizeAnalysisResult', () => {
     expect(isEmptyAnalysis(r!)).toBe(false);
   });
 
+  it('drops items whose name is a literal placeholder like "null"', () => {
+    const r = normalizeAnalysisResult({
+      document_type: 'PRESCRIPTION',
+      medications: [{ name: 'Amoxicilina', dose: 'null', frequency: 'N/A' }],
+      allergies: [{ substance: 'null' }, { substance: 'ninguna' }],
+      conditions: [{ name: '-' }],
+    });
+    expect(r!.medications).toHaveLength(1);
+    expect(r!.medications[0].dose).toBeNull();
+    expect(r!.medications[0].frequency).toBeNull();
+    expect(r!.allergies).toEqual([]);
+    expect(r!.conditions).toEqual([]);
+  });
+
   it('returns null when the payload is not an object', () => {
     expect(normalizeAnalysisResult('texto')).toBeNull();
     expect(normalizeAnalysisResult([1, 2])).toBeNull();

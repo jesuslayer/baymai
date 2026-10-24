@@ -4,7 +4,8 @@ import type { AnalysisResult } from '@/src/domain/types';
 import { ANALYSIS_SCHEMA, extractJsonObject, normalizeAnalysisResult } from '@/src/domain/analysisSchema';
 import { modelFilePath, resolveModelToLoad, type ModelSpec } from '@/src/application/ModelManager';
 import type { AIProvider, AnalyzeInput, ChatInput, ProviderCapabilities } from './AIProvider';
-import { EXTRACTION_PROMPT, EXTRACTION_SYSTEM_PROMPT, buildChatSystemPrompt, intentHint } from './prompts';
+import { buildChatSystemPrompt, extractionPrompt, extractionSystemPrompt, intentHint } from './prompts';
+import { t } from '@/src/i18n';
 
 type LlamaModule = typeof import('llama.rn');
 
@@ -59,7 +60,7 @@ export class LocalLLMProvider implements AIProvider {
   private multimodalReady = false;
 
   get label(): string {
-    return this.spec ? `Local · ${this.spec.label.split(' (')[0]}` : 'Modelo local';
+    return this.spec ? t('models.providerLabelLocal', { model: this.spec.label.split(' (')[0] }) : t('models.providerLabelLocalGeneric');
   }
 
   capabilities(): ProviderCapabilities {
@@ -75,9 +76,9 @@ export class LocalLLMProvider implements AIProvider {
 
   private async ensureContext(): Promise<{ ctx: LlamaContext; spec: ModelSpec }> {
     const llama = loadLlama();
-    if (!llama) throw new Error('El motor local no está disponible en esta versión de la app.');
+    if (!llama) throw new Error(t('models.errors.engineUnavailable'));
     const spec = await resolveModelToLoad();
-    if (!spec) throw new Error('No hay ningún modelo descargado. Descarga uno en Ajustes.');
+    if (!spec) throw new Error(t('models.errors.noModel'));
     if (this.ctx && this.spec?.id === spec.id) return { ctx: this.ctx, spec };
     if (this.loading) {
       const ctx = await this.loading;
@@ -139,26 +140,26 @@ export class LocalLLMProvider implements AIProvider {
   async analyzeDocument(input: AnalyzeInput, signal?: AbortSignal): Promise<AnalysisResult> {
     const { ctx, spec } = await this.ensureContext();
     if (!spec.vision) {
-      throw new Error('El modelo activo no lee imágenes. Descarga Gemma 4 E2B en Ajustes para analizar documentos.');
+      throw new Error(t('models.errors.noVision'));
     }
-    if (!input.imageUris.length) throw new Error('No hay imágenes que analizar.');
+    if (!input.imageUris.length) throw new Error(t('models.errors.noImages'));
     const mmproj = spec.files.find(f => f.role === 'mmproj');
-    if (!mmproj) throw new Error('Falta el componente de visión del modelo.');
+    if (!mmproj) throw new Error(t('models.errors.noProjector'));
     if (!this.multimodalReady) {
       const ok = await ctx.initMultimodal({ path: stripFileScheme(modelFilePath(spec.id, mmproj)), use_gpu: false, image_max_tokens: 512 });
-      if (!ok) throw new Error('No pude cargar el componente de visión del modelo.');
+      if (!ok) throw new Error(t('models.errors.projectorFailed'));
       this.multimodalReady = true;
     }
     const parts = [
       ...input.imageUris.map(uri => ({ type: 'image_url', image_url: { url: uri } })),
-      { type: 'text', text: input.hint ? `${EXTRACTION_PROMPT}\nPista del usuario: ${input.hint}` : EXTRACTION_PROMPT },
+      { type: 'text', text: input.hint ? `${extractionPrompt()}\n${input.hint}` : extractionPrompt() },
     ];
     const onAbort = () => void ctx.stopCompletion();
     signal?.addEventListener('abort', onAbort);
     try {
       const result = await ctx.completion({
         messages: [
-          { role: 'system', content: EXTRACTION_SYSTEM_PROMPT },
+          { role: 'system', content: extractionSystemPrompt() },
           { role: 'user', content: parts },
         ],
         jinja: true,
@@ -171,7 +172,7 @@ export class LocalLLMProvider implements AIProvider {
       });
       const raw = result.content || result.text || '';
       const parsed = normalizeAnalysisResult(extractJsonObject(raw));
-      if (!parsed) throw new Error('El modelo no devolvió un resultado legible. Prueba con una foto más nítida.');
+      if (!parsed) throw new Error(t('models.errors.unreadable'));
       return parsed;
     } finally {
       signal?.removeEventListener('abort', onAbort);

@@ -72,10 +72,14 @@ export const ANALYSIS_SCHEMA = {
 
 // ---------- lenient normalizer: the model output is untrusted ----------
 
+/** Literal placeholders small models write when a value is absent (the grammar forces a string). */
+const NULL_WORDS = new Set(['null', 'none', 'n/a', 'na', 'nan', 'undefined', 'ninguno', 'ninguna', 'ninguno/a', 'no aplica', 'no especificado', 'not specified', 'unknown', 'desconocido', '-', '—', '–', '...']);
+
 const str = (v: unknown): string | null => {
   if (typeof v === 'string') {
     const t = v.trim();
-    return t.length ? t : null;
+    if (!t.length || NULL_WORDS.has(t.toLowerCase())) return null;
+    return t;
   }
   if (typeof v === 'number') return String(v);
   return null;

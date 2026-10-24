@@ -1,14 +1,17 @@
 import {
-  DISCLAIMER, EMERGENCY_RULES, FORBIDDEN_REPLY_RULES, NEGATION_EXEMPTIONS, SAFE_REPLACEMENT, normalize,
+  ALL_DISCLAIMERS, EMERGENCY_RULES, FORBIDDEN_REPLY_RULES, NEGATION_EXEMPTIONS, normalize,
 } from '@/src/domain/safetyRules';
+import { t, type TKey } from '@/src/i18n';
 
 export type EmergencyCheck = { isEmergency: boolean; reason: string | null; ruleId: string | null };
 
-/** Pre-check on the user's message. Runs before any intent routing or model call. */
+/** Pre-check on the user's message. Runs before any intent routing or model call. `reason` is already translated. */
 export function detectEmergency(text: string): EmergencyCheck {
   const n = normalize(text);
   for (const rule of EMERGENCY_RULES) {
-    if (rule.pattern.test(n)) return { isEmergency: true, reason: rule.reason, ruleId: rule.id };
+    if (rule.pattern.test(n)) {
+      return { isEmergency: true, reason: t(`safety.reasons.${rule.reason}` as TKey), ruleId: rule.id };
+    }
   }
   return { isEmergency: false, reason: null, ruleId: null };
 }
@@ -31,10 +34,10 @@ const SENTENCE_SPLIT = /(?<=[.!?…])\s+/;
 /**
  * Post-check on the assistant's reply. Drops sentences that diagnose, prescribe, change doses,
  * stop treatments or claim safety; replaces them with a single safe sentence.
- * Also strips the `[EMERGENCIA]` marker the model may emit.
+ * Also strips the `[EMERGENCIA]` / `[EMERGENCY]` marker the model may emit.
  */
 export function sanitizeReply(reply: string, options: { appendDisclaimer?: boolean } = {}): SanitizedReply {
-  const cleaned = stripMarkdown(reply.replace(/\[EMERGENCIA\]\s*/g, '')).trim();
+  const cleaned = stripMarkdown(reply.replace(/\[(EMERGENCIA|EMERGENCY)\]\s*/g, '')).trim();
   const removed: string[] = [];
   // Work line by line so bullet lists and paragraphs keep their line breaks.
   const keptLines = cleaned.split(/\n/).map(line => {
@@ -49,17 +52,18 @@ export function sanitizeReply(reply: string, options: { appendDisclaimer?: boole
     }
     return kept.join(' ');
   });
-  if (removed.length) keptLines.push(SAFE_REPLACEMENT);
+  if (removed.length) keptLines.push(t('safety.safeReplacement'));
   let text = keptLines
     .map(l => l.replace(/[ \t]+/g, ' ').trim())
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  if (options.appendDisclaimer && !text.includes(DISCLAIMER)) text = `${text}\n\n${DISCLAIMER}`;
+  const disclaimer = t('safety.disclaimer');
+  if (options.appendDisclaimer && !ALL_DISCLAIMERS.some(d => text.includes(d))) text = `${text}\n\n${disclaimer}`;
   return { text, removed, flagged: removed.length > 0 };
 }
 
 /** Marker the model is instructed to emit on the first line when it detects an emergency itself. */
 export function replyFlagsEmergency(reply: string): boolean {
-  return /^\s*\[EMERGENCIA\]/.test(reply);
+  return /^\s*\[(EMERGENCIA|EMERGENCY)\]/.test(reply);
 }

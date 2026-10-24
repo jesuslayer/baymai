@@ -7,6 +7,7 @@ import { getActiveProvider } from '@/src/infrastructure/ai/providerFactory';
 import { storePickedDocument, type PickedAsset } from '@/src/infrastructure/files/documentStore';
 import { isPdfRasterizationSupported, rasterizePdf } from '@/src/infrastructure/files/PdfRasterizer';
 import { checkVaultInteractions } from './InteractionChecker';
+import { t } from '@/src/i18n';
 
 export type AttachResult = { document: MedicalDocument; job: AnalysisJob };
 
@@ -16,7 +17,7 @@ export async function attachDocument(asset: PickedAsset): Promise<AttachResult> 
   const job = await analysisRepo.create(document.id, 'DRAFT');
   await chatRepo.insert({
     role: 'user',
-    content: `Adjunté "${document.name}".`,
+    content: t('assistant.attachedMessage', { name: document.name }),
     intent: 'ANALYZE_DOCUMENT',
     card: { type: 'analysis', jobId: job.id, documentName: document.name, status: job.status },
   });
@@ -31,9 +32,9 @@ export type AnalysisOutcome = { job: AnalysisJob; document: MedicalDocument };
  */
 export async function runAnalysis(jobId: string, signal?: AbortSignal): Promise<AnalysisOutcome> {
   const job = await analysisRepo.get(jobId);
-  if (!job) throw new Error('Análisis no encontrado');
+  if (!job) throw new Error(t('review.analysisErrors.jobNotFound'));
   const document = await documentsRepo.get(job.documentId);
-  if (!document) throw new Error('Documento no encontrado');
+  if (!document) throw new Error(t('review.analysisErrors.docNotFound'));
 
   const provider = await getActiveProvider();
   await analysisRepo.update(jobId, { status: 'PROCESSING_LOCAL', providerUsed: provider.id, error: null });
@@ -43,12 +44,12 @@ export async function runAnalysis(jobId: string, signal?: AbortSignal): Promise<
     if (document.kind === 'image') imageUris = [document.uri];
     else if (document.kind === 'pdf') {
       if (!isPdfRasterizationSupported() && provider.id !== 'mock') {
-        throw new Error('En esta versión no puedo leer PDF. Adjunta una foto o captura de la página.');
+        throw new Error(t('review.analysisErrors.pdfUnsupported'));
       }
       imageUris = (await rasterizePdf(document.uri)).map(p => p.uri);
-      if (!imageUris.length && provider.id !== 'mock') throw new Error('No pude convertir el PDF en imágenes.');
+      if (!imageUris.length && provider.id !== 'mock') throw new Error(t('review.analysisErrors.pdfFailed'));
     } else {
-      throw new Error('Solo puedo analizar imágenes y PDF.');
+      throw new Error(t('review.analysisErrors.onlyImages'));
     }
 
     const result = await provider.analyzeDocument({ imageUris }, signal);
@@ -56,7 +57,7 @@ export async function runAnalysis(jobId: string, signal?: AbortSignal): Promise<
     if (result.document_type === 'UNREADABLE' || (isEmptyAnalysis(result) && !result.raw_text)) {
       await analysisRepo.update(jobId, {
         status: 'FAILED', result, durationMs,
-        error: 'No pude leer el documento; prueba con una foto más nítida y bien iluminada.',
+        error: t('review.analysisErrors.unreadable'),
       });
     } else {
       await analysisRepo.update(jobId, { status: 'NEEDS_REVIEW', result, durationMs, error: null });
@@ -64,7 +65,7 @@ export async function runAnalysis(jobId: string, signal?: AbortSignal): Promise<
   } catch (err: any) {
     await analysisRepo.update(jobId, {
       status: 'FAILED', durationMs: Date.now() - started,
-      error: String(err?.message ?? err ?? 'Error desconocido'),
+      error: String(err?.message ?? err ?? t('review.analysisErrors.unknown')),
     });
   }
   const updated = (await analysisRepo.get(jobId))!;
@@ -83,7 +84,7 @@ export type ReviewSelection = {
 /** Writes the confirmed items into the vault and closes the job as SAVED. */
 export async function saveReview(jobId: string, selection: ReviewSelection): Promise<number> {
   const job = await analysisRepo.get(jobId);
-  if (!job) throw new Error('Análisis no encontrado');
+  if (!job) throw new Error(t('review.analysisErrors.jobNotFound'));
   const base = { source: 'ai' as const, confirmed: true, documentId: job.documentId };
   let count = 0;
   for (const m of selection.medications) {
@@ -107,8 +108,8 @@ export async function saveReview(jobId: string, selection: ReviewSelection): Pro
   await chatRepo.insert({
     role: 'assistant',
     content: count
-      ? `Guardé ${count} registro${count > 1 ? 's' : ''} de "${document?.name ?? 'documento'}" en tu expediente.`
-      : `No guardé ningún registro de "${document?.name ?? 'documento'}".`,
+      ? t('assistant.savedRecords', { count, name: document?.name ?? t('cards.document') })
+      : t('assistant.savedNothing', { name: document?.name ?? t('cards.document') }),
     intent: 'ANALYZE_DOCUMENT',
     card: document ? { type: 'analysis', jobId, documentName: document.name, status: 'SAVED' } : null,
   });
@@ -119,7 +120,7 @@ export async function saveReview(jobId: string, selection: ReviewSelection): Pro
     if (warnings.length) {
       await chatRepo.insert({
         role: 'assistant',
-        content: 'Revisé los medicamentos de tu expediente y hay advertencias documentadas que conviene comentar con tu médico o farmacéutico.',
+        content: t('assistant.vaultWarnings'),
         intent: 'CHECK_CONTRAINDICATION',
         card: { type: 'warnings', items: warnings },
       });

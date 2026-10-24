@@ -95,7 +95,7 @@ export default function AssistantScreen() {
         >
           <View style={styles.message}>
             <Text style={styles.messageLabel}>ASISTENTE</Text>
-            <Text style={styles.messageText}>{WELCOME_MESSAGE}</Text>
+            <Text style={styles.messageText}>{WELCOME_MESSAGE()}</Text>
           </View>
           {loading && <ActivityIndicator color={colors.accent} />}
           {messages.map((m) => (

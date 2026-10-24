@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { Directory, File, Paths } from 'expo-file-system';
 import type { DownloadTask } from 'expo-file-system';
 import { settingsRepo } from '@/src/infrastructure/db/repositories';
+import { t } from '@/src/i18n';
 
 export type ModelFile = { name: string; url: string; sizeBytes: number; role: 'weights' | 'mmproj' };
 
@@ -25,19 +26,31 @@ export const MODEL_CATALOG: ModelSpec[] = [
     label: 'Gemma 3 1B (ligero, solo texto)',
     description: 'Unos 0,8 GB. Responde sobre tu expediente. No lee fotos. Funciona en teléfonos con 3 GB de RAM.',
     files: [
-      { name: 'gemma-3-1b-it-Q4_K_M.gguf', url: HF('ggml-org/gemma-3-1b-it-GGUF', 'gemma-3-1b-it-Q4_K_M.gguf'), sizeBytes: 806_000_000, role: 'weights' },
+      { name: 'gemma-3-1b-it-Q4_K_M.gguf', url: HF('ggml-org/gemma-3-1b-it-GGUF', 'gemma-3-1b-it-Q4_K_M.gguf'), sizeBytes: 806_058_240, role: 'weights' },
     ],
     minRamGb: 3,
     vision: false,
     family: 'gemma3',
   },
   {
+    id: 'gemma-4-e2b-q3',
+    label: 'Gemma 4 E2B compacto (lee fotos)',
+    description: 'Unos 3,0 GB en total. Lee recetas y resultados en fotos con algo menos de precisión. Para teléfonos con 4 GB de RAM.',
+    files: [
+      { name: 'gemma-4-E2B-it-Q3_K_S.gguf', url: HF('unsloth/gemma-4-E2B-it-GGUF', 'gemma-4-E2B-it-Q3_K_S.gguf'), sizeBytes: 2_445_652_064, role: 'weights' },
+      { name: 'mmproj-gemma-4-E2B-it-Q8_0.gguf', url: HF('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf'), sizeBytes: 557_368_064, role: 'mmproj' },
+    ],
+    minRamGb: 4,
+    vision: true,
+    family: 'gemma4',
+  },
+  {
     id: 'gemma-4-e2b-q4',
     label: 'Gemma 4 E2B (completo, lee fotos)',
     description: 'Unos 3,7 GB en total. Lee recetas y resultados en fotos. Necesita un teléfono con 6 GB de RAM o más.',
     files: [
-      { name: 'gemma-4-E2B-it-Q4_K_M.gguf', url: HF('unsloth/gemma-4-E2B-it-GGUF', 'gemma-4-E2B-it-Q4_K_M.gguf'), sizeBytes: 3_110_000_000, role: 'weights' },
-      { name: 'mmproj-gemma-4-E2B-it-Q8_0.gguf', url: HF('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf'), sizeBytes: 557_000_000, role: 'mmproj' },
+      { name: 'gemma-4-E2B-it-Q4_K_M.gguf', url: HF('unsloth/gemma-4-E2B-it-GGUF', 'gemma-4-E2B-it-Q4_K_M.gguf'), sizeBytes: 3_106_738_272, role: 'weights' },
+      { name: 'mmproj-gemma-4-E2B-it-Q8_0.gguf', url: HF('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf'), sizeBytes: 557_368_064, role: 'mmproj' },
     ],
     minRamGb: 6,
     vision: true,
@@ -147,8 +160,8 @@ export function availableDiskBytes(): number | null {
  */
 export async function downloadModel(id: string): Promise<void> {
   const spec = getSpec(id);
-  if (!spec) throw new Error('Modelo desconocido');
-  if (Platform.OS === 'web') throw new Error('La descarga de modelos no está disponible en web');
+  if (!spec) throw new Error(t('models.errors.unknownModel'));
+  if (Platform.OS === 'web') throw new Error(t('models.errors.webDownload'));
   const dir = modelDir(id);
   if (!dir.exists) dir.create({ intermediates: true });
   cancelled.delete(id);
@@ -180,7 +193,7 @@ export async function downloadModel(id: string): Promise<void> {
         emit({ ...getModelState(id), status: 'paused' });
         return;
       }
-      if ((result.size ?? 0) < f.sizeBytes * 0.9) throw new Error(`El archivo ${f.name} quedó incompleto.`);
+      if ((result.size ?? 0) < f.sizeBytes * 0.9) throw new Error(t('models.errors.incomplete', { name: f.name }));
       doneBytes += result.size ?? f.sizeBytes;
     }
     const marker = new File(dir, COMPLETE_MARKER);
@@ -232,6 +245,10 @@ export function deleteModel(id: string): void {
   }
   const spec = getSpec(id);
   emit({ id, status: 'absent', progress: 0, bytesWritten: 0, totalBytes: spec ? totalSize(spec) : 0, error: null });
+  // A deleted model can no longer be the active one.
+  void getActiveModelId().then(active => {
+    if (active === id) return setActiveModelId(null);
+  });
 }
 
 export async function getActiveModelId(): Promise<string | null> {

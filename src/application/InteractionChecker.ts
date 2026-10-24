@@ -3,6 +3,21 @@ import {
   ALLERGY_RULES, DRUGS, INTERACTION_RULES, PRECAUTION_RULES, normalizeDrugText,
   type DrugClass, type DrugEntry, type Severity,
 } from '@/src/domain/drugKnowledge';
+import { ALLERGIES_EN, INTERACTIONS_EN, PRECAUTIONS_EN, SOURCES_EN } from '@/src/domain/drugKnowledge.en';
+import { getLocale, t } from '@/src/i18n';
+
+/** Picks the rule text in the active language (English falls back to Spanish if a translation is missing). */
+function localized(kind: 'interaction' | 'allergy', id: string, es: { risk: string; advice: string }) {
+  if (getLocale() !== 'en') return es;
+  const table = kind === 'interaction' ? INTERACTIONS_EN : ALLERGIES_EN;
+  return table[id] ?? es;
+}
+function localizedPrecaution(id: string, es: string): string {
+  return getLocale() === 'en' ? PRECAUTIONS_EN[id] ?? es : es;
+}
+function localizedSource(source: string): string {
+  return getLocale() === 'en' ? SOURCES_EN[source] ?? source : source;
+}
 
 export type DrugMention = { entry: DrugEntry; matched: string };
 
@@ -49,14 +64,15 @@ function pairWarnings(a: DrugMention, b: DrugMention): Warning[] {
     const reverse = a.entry.classes.includes(rule.b) && b.entry.classes.includes(rule.a);
     if (!direct && !reverse) continue;
     if (rule.a === rule.b && a.entry.name === b.entry.name) continue; // same drug twice is not an interaction
+    const text = localized('interaction', rule.id, rule);
     out.push({
       id: `${rule.id}:${a.entry.name}:${b.entry.name}`,
       kind: 'interaction',
       severity: rule.severity,
       drugs: [a.entry.name, b.entry.name],
-      risk: rule.risk,
-      advice: rule.advice,
-      source: rule.source,
+      risk: text.risk,
+      advice: text.advice,
+      source: localizedSource(rule.source),
     });
   }
   return out;
@@ -69,14 +85,15 @@ function allergyWarnings(mention: DrugMention, allergies: Allergy[]): Warning[] 
     for (const rule of ALLERGY_RULES) {
       if (!rule.allergyPattern.test(text)) continue;
       if (!rule.classes.some(c => mention.entry.classes.includes(c))) continue;
+      const localizedText = localized('allergy', rule.id, rule);
       out.push({
         id: `${rule.id}:${mention.entry.name}:${allergy.id}`,
         kind: 'allergy',
         severity: 'alta',
-        drugs: [mention.entry.name, `alergia: ${allergy.substance}`],
-        risk: rule.risk,
-        advice: rule.advice,
-        source: rule.source,
+        drugs: [mention.entry.name, t('interactions.allergyLabel', { substance: allergy.substance })],
+        risk: localizedText.risk,
+        advice: localizedText.advice,
+        source: localizedSource(rule.source),
       });
     }
   }
@@ -89,7 +106,10 @@ function precautionWarnings(mentions: DrugMention[]): Warning[] {
   for (const rule of PRECAUTION_RULES) {
     if (!rule.classes.some(c => classes.has(c))) continue;
     const names = mentions.filter(m => m.entry.classes.some(c => rule.classes.includes(c))).map(m => m.entry.name);
-    out.push({ id: rule.id, kind: 'precaution', severity: 'baja', drugs: names, risk: rule.text, advice: '', source: rule.source });
+    out.push({
+      id: rule.id, kind: 'precaution', severity: 'baja', drugs: names,
+      risk: localizedPrecaution(rule.id, rule.text), advice: '', source: localizedSource(rule.source),
+    });
   }
   return out;
 }
@@ -148,28 +168,23 @@ export function checkVaultInteractions(medications: Medication[], allergies: All
   return dedupe(warnings);
 }
 
-const SEVERITY_LABEL: Record<Severity, string> = { alta: 'Riesgo alto', media: 'Precaución', baja: 'Ten en cuenta' };
-
-/** Plain-Spanish rendering used by the rule-based provider and as context for the local model. */
+/** Plain-language rendering (active locale) used by the rule-based provider and as context for the local model. */
 export function formatReport(report: InteractionReport): string {
   const lines: string[] = [];
   const interactions = report.warnings.filter(w => w.kind !== 'precaution');
   const precautions = report.warnings.filter(w => w.kind === 'precaution');
-  if (!report.mentioned.length) {
-    return 'No reconocí ningún medicamento en tu pregunta. Escribe el nombre tal como aparece en la caja.';
-  }
+  if (!report.mentioned.length) return t('interactions.notRecognized');
   if (interactions.length) {
-    lines.push('Esto es lo que está documentado para lo que mencionas y lo que tienes registrado:');
+    lines.push(t('interactions.intro'));
     for (const w of interactions) {
-      lines.push(`• ${SEVERITY_LABEL[w.severity]} · ${w.drugs.join(' + ')}: ${w.risk} ${w.advice}`.trim());
+      const severity = t(`interactions.severity.${w.severity}` as const);
+      lines.push(`• ${severity} · ${w.drugs.join(' + ')}: ${w.risk} ${w.advice}`.trim());
     }
   } else {
-    lines.push(
-      `No tengo documentada ninguna interacción entre ${report.mentioned.map(m => m.entry.name).join(', ')} y tus medicamentos registrados en mi lista de referencia. Eso no significa que la combinación sea segura: mi lista es limitada.`,
-    );
+    lines.push(t('interactions.nothingDocumented', { drugs: report.mentioned.map(m => m.entry.name).join(', ') }));
   }
   for (const p of precautions) lines.push(`• ${p.risk}`);
-  if (report.unknownTerms.length) lines.push(`No conozco: ${report.unknownTerms.join(', ')}. Pregunta a tu farmacéutico.`);
-  lines.push('Confirma siempre con tu médico o farmacéutico antes de tomar algo nuevo.');
+  if (report.unknownTerms.length) lines.push(t('interactions.unknown', { terms: report.unknownTerms.join(', ') }));
+  lines.push(t('interactions.confirm'));
   return lines.join('\n');
 }
