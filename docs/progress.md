@@ -76,6 +76,11 @@
 - `dist/baymai-v0.2.0-arm64.apk` (129 MB) y `dist/baymai-v0.2.0.aab` (108 MB), firmados con el certificado `CN=BayMai` (firma v2), `versionCode 2`, solo `arm64-v8a`, compilados con `GRADLE_USER_HOME=D:\gradle-home` y `-PreactNativeDevServerIp=127.0.0.1`. Escaneo de privacidad: sin usuario, sin correo, sin IP local; solo el nombre de la carpeta del proyecto en rutas de compilación y el diccionario Brotli de una librería. SHA-256 en `dist/RELEASE-NOTES-v0.2.0.md`.
 - Pendiente de decisión del usuario: dónde crear el repositorio privado (cuenta personal u organización) para subir el código y la Release.
 
+### 2026-10-24 · Renombrado a BayMai y release definitivo
+- Nombre verificado libre (tiendas, marcas, GitHub). Renombrado en 23 archivos: nombre visible, `app.baymai`, textos, docs, base de datos `baymai.db`, propiedades de firma `BAYMAI_UPLOAD_*`; las claves antiguas de AsyncStorage se conservan como origen de migración.
+- Keystore nueva `CN=BayMai` (fuera del repo). `dist/baymai-v0.2.0-arm64.apk` (129 MB) y `dist/baymai-v0.2.0.aab`: firma verificada, paquete `app.baymai`, sin datos personales ni IP local. SHA-256 en `dist/RELEASE-NOTES-v0.2.0.md`.
+- Repositorio privado `baymai` creado en la cuenta GitHub del usuario y `master` subido; pendiente transferirlo a la organización `baymai-app` cuando el usuario la cree.
+
 ## Pendiente
 
 - Probar Gemma 4 E2B con visión (3,7 GB) en el emulador o, mejor, en un teléfono ARM real.
