@@ -5,13 +5,21 @@
     "version": "0.1.0",
     "scheme": "medvault",
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "apiRoutes": false
+        }
+      ],
       "expo-document-picker",
       "expo-font"
     ],
     "experiments": {
       "typedRoutes": true
     },
-    "orientation": "portrait"
+    "orientation": "portrait",
+    "web": {
+      "output": "static"
+    }
   }
 }
