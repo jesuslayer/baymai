@@ -1,8 +1,7 @@
 import { useState } from "react";
 import {
   Alert,
-  Linking,
-  Pressable,
+    Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -13,7 +12,8 @@ import { useRouter } from "expo-router";
 import { Screen } from "@/src/components/Screen";
 import { BottomNav } from "@/src/components/BottomNav";
 import { colors, spacing } from "@/src/theme";
-import { vaultStore } from "@/src/storage/vault";
+import { emergencyRepo } from "@/src/infrastructure/db/repositories";
+import { openDialer, sanitizePhone } from "@/src/utils/phone";
 
 export default function AssistantScreen() {
   const router = useRouter();
@@ -33,33 +33,20 @@ export default function AssistantScreen() {
     }
   };
   const callNumber = async (number: string, action: "dialer" | "contact") => {
-    const sanitized = number.replace(/[^0-9+]/g, "");
+    const sanitized = sanitizePhone(number);
     if (!sanitized) {
-      Alert.alert(
-        "Numero no configurado",
-        "Configura un numero valido en Ajustes.",
-      );
+      Alert.alert("Número no configurado", "Configura un número válido en Ajustes.");
       return;
     }
-    await vaultStore.addEmergencyEvent({
-      id: Date.now().toString(),
-      action,
-      number: sanitized,
-      createdAt: new Date().toISOString(),
-    });
-    const target = `tel:${sanitized}`;
-    if (await Linking.canOpenURL(target)) await Linking.openURL(target);
-    else
-      Alert.alert(
-        "Marcador no disponible",
-        "Este dispositivo no puede abrir el marcador telefonico.",
-      );
+    await emergencyRepo.addEvent(action, sanitized);
+    if (!(await openDialer(sanitized)))
+      Alert.alert("Marcador no disponible", "Este dispositivo no puede abrir el marcador telefónico.");
   };
   const callEmergency = async () => {
-    await callNumber(await vaultStore.getEmergencyNumber(), "dialer");
+    await callNumber(await emergencyRepo.getNumber(), "dialer");
   };
   const callContact = async () => {
-    const contact = (await vaultStore.getEmergencyContacts())[0];
+    const contact = (await emergencyRepo.contacts())[0];
     if (!contact) {
       Alert.alert(
         "Sin contacto",
@@ -72,7 +59,7 @@ export default function AssistantScreen() {
   const emergency = () =>
     Alert.alert(
       "Posible emergencia",
-      "Si tus sintomas son graves, llama a emergencias ahora.",
+      "Si tus síntomas son graves, llama a emergencias ahora.",
       [
         { text: "Llamar emergencias", onPress: callEmergency },
         { text: "Llamar contacto", onPress: callContact },
@@ -93,16 +80,16 @@ export default function AssistantScreen() {
           </View>
         </View>
         <View style={styles.intro}>
-          <Text style={styles.introTitle}>En que puedo ayudarte?</Text>
+          <Text style={styles.introTitle}>En qué puedo ayudarte?</Text>
           <Text style={styles.introBody}>
             Consulta tu expediente, analiza un documento o prepara una pregunta
-            para tu medico.
+            para tu médico.
           </Text>
         </View>
         <View style={styles.message}>
           <Text style={styles.messageLabel}>ASISTENTE</Text>
           <Text style={styles.messageText}>
-            Hola. Puedo organizar y explicar la informacion que guardes. No
+            Hola. Puedo organizar y explicar la información que guardes. No
             diagnostico ni cambio tratamientos.
           </Text>
         </View>
@@ -117,7 +104,7 @@ export default function AssistantScreen() {
         <Pressable style={styles.emergency} onPress={emergency}>
           <Text style={styles.emergencyTitle}>Necesitas ayuda urgente?</Text>
           <Text style={styles.emergencyBody}>
-            Llama a emergencias o a un contacto guardado. Requiere confirmacion.
+            Llama a emergencias o a un contacto guardado. Requiere confirmación.
           </Text>
         </Pressable>
         <View style={styles.composer}>
