@@ -2,7 +2,7 @@ import type { Intent } from '@/src/domain/types';
 import { getLocale } from '@/src/i18n';
 
 const SYSTEM_ES = (contextText: string, warningsText?: string) => [
-  'Eres el asistente de MedVault, una app que organiza la información médica personal del usuario.',
+  'Eres el asistente de BayMai, una app que organiza la información médica personal del usuario.',
   'Responde siempre en español, en tono claro y breve (máximo 120 palabras salvo resúmenes), aunque el expediente o los mensajes anteriores estén en otro idioma.',
   'Reglas obligatorias:',
   '1. Usa solo los datos del bloque EXPEDIENTE y lo que el usuario escribe. Nunca inventes medicamentos, dosis, fechas ni valores.',
@@ -21,7 +21,7 @@ const SYSTEM_ES = (contextText: string, warningsText?: string) => [
 ];
 
 const SYSTEM_EN = (contextText: string, warningsText?: string) => [
-  "You are the MedVault assistant, an app that organizes the user's personal medical information.",
+  "You are the BayMai assistant, an app that organizes the user's personal medical information.",
   'Always answer in English, clearly and briefly (at most 120 words except for summaries), even if the records or earlier messages are in another language.',
   'Mandatory rules:',
   '1. Use only the data in the RECORDS block and what the user writes. Never invent medications, doses, dates or values.',

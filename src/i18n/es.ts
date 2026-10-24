@@ -1,7 +1,7 @@
 // Spanish dictionary. `en.ts` must have exactly the same shape (TypeScript enforces it).
 export const es = {
   common: {
-    appName: 'MedVault',
+    appName: 'BayMai',
     cancel: 'Cancelar',
     ok: 'OK',
     save: 'Guardar',
@@ -17,7 +17,7 @@ export const es = {
   },
   nav: { assistant: 'Asistente', vault: 'Expediente', settings: 'Ajustes' },
   assistant: {
-    kicker: 'MEDVAULT / LOCAL-FIRST',
+    kicker: 'BAYMAI / LOCAL-FIRST',
     title: 'Tu salud, en contexto.',
     welcome: 'Hola. Puedo organizar y explicar la información que guardes en tu expediente. No diagnostico ni cambio tratamientos.',
     placeholder: 'Escribe una consulta sobre tu expediente...',

@@ -7,7 +7,7 @@ labels: bug
 
 **Teléfono, versión de Android y RAM**
 
-**Versión de MedVault** (Ajustes o nombre del APK)
+**Versión de BayMai** (Ajustes o nombre del APK)
 
 **Pasos para reproducirlo**
 1.

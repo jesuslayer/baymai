@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "MedVault",
-    "slug": "medvault",
+    "name": "BayMai",
+    "slug": "baymai",
     "version": "0.2.0",
-    "scheme": "medvault",
+    "scheme": "baymai",
     "plugins": [
       [
         "expo-router",
@@ -61,11 +61,11 @@
       "output": "static"
     },
     "ios": {
-      "bundleIdentifier": "app.medvault.local",
+      "bundleIdentifier": "app.baymai",
       "supportsTablet": true
     },
     "android": {
-      "package": "app.medvault.local",
+      "package": "app.baymai",
       "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

@@ -1,6 +1,6 @@
-# MedVault · Modelo de datos
+# BayMai · Modelo de datos
 
-Base SQLite `medvault.db` (esquema versionado con `PRAGMA user_version`, migraciones en `src/infrastructure/db/migrations.ts`). Cifrado SQLCipher en builds nativos con clave aleatoria guardada en SecureStore.
+Base SQLite `baymai.db` (esquema versionado con `PRAGMA user_version`, migraciones en `src/infrastructure/db/migrations.ts`). Cifrado SQLCipher en builds nativos con clave aleatoria guardada en SecureStore.
 
 ## Tablas (v1)
 

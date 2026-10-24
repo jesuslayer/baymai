@@ -45,7 +45,7 @@ export async function storePickedDocument(asset: PickedAsset): Promise<MedicalDo
       uri = target.uri;
       size = target.size ?? size;
     } catch (err) {
-      console.warn('[MedVault] could not copy attachment, keeping original uri', err);
+      console.warn('[BayMai] could not copy attachment, keeping original uri', err);
     }
   }
   return documentsRepo.insert({ id, name: asset.name, mimeType: asset.mimeType ?? 'application/octet-stream', uri, size, kind });

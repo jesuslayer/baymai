@@ -4,8 +4,8 @@ import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import { DATA_TABLES, MIGRATIONS } from './migrations';
 
-const DB_NAME = 'medvault.db';
-const KEY_NAME = 'medvault.db.key';
+const DB_NAME = 'baymai.db';
+const KEY_NAME = 'baymai.db.key';
 
 export type DatabaseInfo = { encrypted: boolean; version: number };
 

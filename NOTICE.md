@@ -1,10 +1,10 @@
 # Avisos y atribuciones
 
-MedVault se distribuye bajo licencia MIT (ver `LICENSE`).
+BayMai se distribuye bajo licencia MIT (ver `LICENSE`).
 
 ## Aviso de uso
 
-MedVault es una herramienta **informativa** para organizar la información médica personal y mostrar advertencias documentadas. **No diagnostica, no receta, no cambia tratamientos y no sustituye a un médico ni a un farmacéutico.** Ante una emergencia, llama a los servicios de emergencia de tu país.
+BayMai es una herramienta **informativa** para organizar la información médica personal y mostrar advertencias documentadas. **No diagnostica, no receta, no cambia tratamientos y no sustituye a un médico ni a un farmacéutico.** Ante una emergencia, llama a los servicios de emergencia de tu país.
 
 ## Componentes de terceros
 

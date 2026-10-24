@@ -1,4 +1,4 @@
-# MedVault · Arquitectura
+# BayMai · Arquitectura
 
 ## Estado (2026-10-24)
 

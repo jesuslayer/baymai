@@ -1,8 +1,8 @@
-# MedVault · Especificación de IA
+# BayMai · Especificación de IA
 
 ## Principio
 
-La IA de MedVault **no sabe medicina**: lee el expediente del usuario y lo explica con límites estrictos. No se entrena ni se ajusta ningún modelo. Se usa un modelo pequeño preentrenado, un prompt de sistema con las reglas de la spec (§14) y una capa de seguridad en código que actúa antes y después del modelo.
+La IA de BayMai **no sabe medicina**: lee el expediente del usuario y lo explica con límites estrictos. No se entrena ni se ajusta ningún modelo. Se usa un modelo pequeño preentrenado, un prompt de sistema con las reglas de la spec (§14) y una capa de seguridad en código que actúa antes y después del modelo.
 
 ## Proveedores
 

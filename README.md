@@ -1,8 +1,8 @@
-# MedVault
+# BayMai
 
 Expediente médico personal, local-first, con un asistente que explica tus datos sin diagnosticar. Pensado para personas sin conocimientos médicos: qué tienes registrado, qué no conviene mezclar y qué efectos vigilar, siempre con fuentes y remitiendo al médico o farmacéutico. React Native 0.88 + Expo SDK 58 + TypeScript + SQLite cifrada. La IA corre en el teléfono (Gemma vía llama.cpp); la única conexión a internet es la descarga del modelo, bajo consentimiento.
 
-> **Aviso importante.** MedVault es informativa. **No diagnostica, no receta, no cambia dosis ni suspende tratamientos, y no sustituye a un médico ni a un farmacéutico.** Las advertencias de medicamentos salen de una lista limitada basada en fichas técnicas (FDA/EMA/AEMPS) y la OMS; que no aparezca una advertencia no significa que una combinación sea segura. Ante una emergencia, llama a los servicios de emergencia de tu país. Esta es una versión de prueba: puede tener errores.
+> **Aviso importante.** BayMai es informativa. **No diagnostica, no receta, no cambia dosis ni suspende tratamientos, y no sustituye a un médico ni a un farmacéutico.** Las advertencias de medicamentos salen de una lista limitada basada en fichas técnicas (FDA/EMA/AEMPS) y la OMS; que no aparezca una advertencia no significa que una combinación sea segura. Ante una emergencia, llama a los servicios de emergencia de tu país. Esta es una versión de prueba: puede tener errores.
 
 Documentación: `docs/` (`product-spec`, `architecture`, `data-model`, `ai-spec`, `emergency-spec`, `progress`). Licencia MIT (`LICENSE`), atribuciones en `NOTICE.md`.
 
@@ -31,9 +31,9 @@ La app está en **español e inglés**. Usa el idioma del teléfono y se puede c
 
 ## English summary
 
-MedVault is a local-first personal medical record for people without medical training: what you take, what not to mix and what side effects to watch for, always with sources and a referral to your doctor or pharmacist. Everything runs on the phone (encrypted SQLite, Gemma via llama.cpp); the only internet access is the one-time model download, with your consent.
+BayMai is a local-first personal medical record for people without medical training: what you take, what not to mix and what side effects to watch for, always with sources and a referral to your doctor or pharmacist. Everything runs on the phone (encrypted SQLite, Gemma via llama.cpp); the only internet access is the one-time model download, with your consent.
 
-**Important notice.** MedVault is informational. It does not diagnose, prescribe, change doses or stop treatments, and it does not replace a doctor or pharmacist. The medicine warnings come from a limited list based on product labels (FDA/EMA/AEMPS) and WHO guidance; the absence of a warning does not mean a combination is safe. In an emergency, call your local emergency number. This is a test version and may contain errors.
+**Important notice.** BayMai is informational. It does not diagnose, prescribe, change doses or stop treatments, and it does not replace a doctor or pharmacist. The medicine warnings come from a limited list based on product labels (FDA/EMA/AEMPS) and WHO guidance; the absence of a warning does not mean a combination is safe. In an emergency, call your local emergency number. This is a test version and may contain errors.
 
 **Try it (Android):** download `app-release.apk` from the latest Release, allow installs from that source when Android asks, and open the app. Requirements: 64-bit Android 7+; 3 GB of RAM for Gemma 3 1B (0.8 GB download) or 4-6 GB for Gemma 4 E2B (reads photos of prescriptions). Load sample data in Settings before entering anything real. Feedback goes through Issues; please do not paste real medical data.
 

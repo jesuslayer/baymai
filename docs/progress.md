@@ -1,4 +1,4 @@
-# MedVault · Progreso
+# BayMai · Progreso
 
 Última actualización: 2026-10-24 (sesiones 1-4 del plan de finalización).
 
@@ -52,7 +52,7 @@
   2. Gradle exige **JDK 17** (Android Studio trae 21) → Temurin 17 en `~/.jdks` + `org.gradle.java.installations.paths`.
   3. CMake de llama.rn exige **Python 3** real en PATH.
   4. `ninja` 1.10 de CMake 3.22 no soporta rutas largas → CMake 3.31.6 vía `cmake.dir` en `local.properties`.
-- Emulador `Medium_Phone_API_36.1` con RAM subida a 6 GB (backup `config.ini.bak-medvault`).
+- Emulador `Medium_Phone_API_36.1` con RAM subida a 6 GB (backup `config.ini.bak-baymai`).
 
 ### 2026-10-24 · Sesión 6 (build y pruebas en emulador)
 - Build Android debug **exitoso** (`app-debug.apk`, 129 MB, x86_64) tras tres obstáculos más: demonio de Gradle zombi, falta de memoria (Chrome + emulador + Gradle) → emulador apagado durante la compilación y `org.gradle.workers.max=4`, y `expo-splash-screen` requerido por el dev client.
@@ -70,10 +70,10 @@
 - **Gemma 4 E2B compacto (Q3_K_S, 3,0 GB) leyendo una foto de receta en el emulador**: confianza 95 %, paciente y médico, 2 medicamentos y el texto completo; 121 s en CPU x86 (5,5 s carga del proyector, 47 s imagen de 221 tokens, 73 s JSON). Tras guardar, el chat avisó "Amoxicilina + alergia a penicilina" (riesgo alto) e "Ibuprofeno + Losartán" (precaución). Nuevo catálogo con la variante compacta para teléfonos de 4 GB.
 - Correcciones salidas de la prueba: el normalizador descarta nombres "null"/"ninguna"; el prompt exige listas vacías cuando no hay datos y separa dosis/frecuencia/duración; borrar el modelo activo limpia la selección.
 - **Bilingüe español/inglés**: módulo `src/i18n` con diccionarios tipados, idioma del teléfono + selector en Ajustes, todas las pantallas, el asistente, la capa de seguridad, el router, la base de advertencias (textos en inglés en `drugKnowledge.en.ts` y 56 entradas con nombres en inglés) y los prompts. Verificado en el emulador: cambio instantáneo de idioma; Gemma respondía en español por el historial → prompt reforzado. 53 pruebas.
-- Publicación preparada: historial git anónimo (filter-branch), LICENSE MIT, NOTICE, README con aviso y guía de prueba, plantillas de Issues, icono provisional, keystore propia fuera del repo (`C:\Users\<usuario>\.medvault\`) con plugin de firma, primer `app-release.apk`/`.aab` ARM64 firmados. El escaneo detectó la IP local (`react_native_dev_server_ip`) y rutas de la caché de Gradle en las librerías nativas → recompilar con `-PreactNativeDevServerIp=127.0.0.1` y `GRADLE_USER_HOME` sin el nombre de usuario.
+- Publicación preparada: historial git anónimo (filter-branch), LICENSE MIT, NOTICE, README con aviso y guía de prueba, plantillas de Issues, icono provisional, keystore propia fuera del repo (`C:\Users\<usuario>\.baymai\`) con plugin de firma, primer `app-release.apk`/`.aab` ARM64 firmados. El escaneo detectó la IP local (`react_native_dev_server_ip`) y rutas de la caché de Gradle en las librerías nativas → recompilar con `-PreactNativeDevServerIp=127.0.0.1` y `GRADLE_USER_HOME` sin el nombre de usuario.
 
 ### 2026-10-24 · Release limpio v0.2.0
-- `dist/medvault-v0.2.0-arm64.apk` (129 MB) y `dist/medvault-v0.2.0.aab` (108 MB), firmados con el certificado `CN=MedVault` (firma v2), `versionCode 2`, solo `arm64-v8a`, compilados con `GRADLE_USER_HOME=D:\gradle-home` y `-PreactNativeDevServerIp=127.0.0.1`. Escaneo de privacidad: sin usuario, sin correo, sin IP local; solo el nombre de la carpeta del proyecto en rutas de compilación y el diccionario Brotli de una librería. SHA-256 en `dist/RELEASE-NOTES-v0.2.0.md`.
+- `dist/baymai-v0.2.0-arm64.apk` (129 MB) y `dist/baymai-v0.2.0.aab` (108 MB), firmados con el certificado `CN=BayMai` (firma v2), `versionCode 2`, solo `arm64-v8a`, compilados con `GRADLE_USER_HOME=D:\gradle-home` y `-PreactNativeDevServerIp=127.0.0.1`. Escaneo de privacidad: sin usuario, sin correo, sin IP local; solo el nombre de la carpeta del proyecto en rutas de compilación y el diccionario Brotli de una librería. SHA-256 en `dist/RELEASE-NOTES-v0.2.0.md`.
 - Pendiente de decisión del usuario: dónde crear el repositorio privado (cuenta personal u organización) para subir el código y la Release.
 
 ## Pendiente

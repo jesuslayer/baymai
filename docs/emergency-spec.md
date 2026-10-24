@@ -1,4 +1,4 @@
-# MedVault · Emergencias
+# BayMai · Emergencias
 
 La app detecta frases de riesgo y muestra una tarjeta clara. El usuario debe confirmar antes de abrir el marcador del sistema. No se implementan llamadas automáticas, SMS automáticos, ubicación en tiempo real ni integración con wearables en el MVP.
 

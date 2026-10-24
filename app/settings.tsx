@@ -52,7 +52,7 @@ export default function SettingsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      load().catch((err) => console.warn("[MedVault] settings load failed", err));
+      load().catch((err) => console.warn("[BayMai] settings load failed", err));
     }, [load]),
   );
 

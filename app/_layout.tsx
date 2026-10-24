@@ -19,7 +19,7 @@ export default function RootLayout() {
       .then((stored) => {
         if (stored === "es" || stored === "en") applyLanguageSetting(stored as LanguageSetting);
       })
-      .catch((err) => console.warn("[MedVault] database init failed", err));
+      .catch((err) => console.warn("[BayMai] database init failed", err));
   }, []);
   return (
     <>

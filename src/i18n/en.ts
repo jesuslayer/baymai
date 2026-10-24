@@ -2,7 +2,7 @@ import type { Dict } from './es';
 
 export const en: Dict = {
   common: {
-    appName: 'MedVault',
+    appName: 'BayMai',
     cancel: 'Cancel',
     ok: 'OK',
     save: 'Save',
@@ -18,7 +18,7 @@ export const en: Dict = {
   },
   nav: { assistant: 'Assistant', vault: 'Records', settings: 'Settings' },
   assistant: {
-    kicker: 'MEDVAULT / LOCAL-FIRST',
+    kicker: 'BAYMAI / LOCAL-FIRST',
     title: 'Your health, in context.',
     welcome: 'Hi. I can organize and explain the information you keep in your records. I do not diagnose or change treatments.',
     placeholder: 'Ask something about your records...',

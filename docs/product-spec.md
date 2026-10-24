@@ -1,6 +1,6 @@
-# MedVault · Especificación de producto
+# BayMai · Especificación de producto
 
-MedVault organiza la información médica personal del usuario y la explica mediante un asistente conversacional. No diagnostica, receta ni cambia tratamientos.
+BayMai organiza la información médica personal del usuario y la explica mediante un asistente conversacional. No diagnostica, receta ni cambia tratamientos.
 
 ## MVP
 

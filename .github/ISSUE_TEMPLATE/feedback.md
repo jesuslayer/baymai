@@ -1,6 +1,6 @@
 ---
 name: Feedback de prueba
-about: Cuéntanos cómo te fue usando MedVault
+about: Cuéntanos cómo te fue usando BayMai
 title: "[Feedback] "
 labels: feedback
 ---

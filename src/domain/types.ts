@@ -1,4 +1,4 @@
-// Domain entities for MedVault. Code in English, UI strings in Spanish.
+// Domain entities for BayMai. Code in English, UI strings in Spanish.
 // Every record carries where it came from and whether a human confirmed it.
 
 export type Source = 'user' | 'ai' | 'demo';

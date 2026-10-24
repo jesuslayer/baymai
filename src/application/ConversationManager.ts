@@ -100,7 +100,7 @@ export async function sendMessage(text: string, options: SendOptions = {}): Prom
   } catch (err: any) {
     if (provider.id === 'mock' || options.signal?.aborted) throw err;
     // The on-device model failed (memory, template, abort): answer with the rule-based provider instead.
-    console.warn('[MedVault] local provider failed, falling back to rules', err);
+    console.warn('[BayMai] local provider failed, falling back to rules', err);
     partial = '';
     raw = await new MockAIProvider().chat(chatInput, onToken);
     fallbackNote = `\n\n${t('assistant.localFallbackNote')}`;
