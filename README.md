@@ -1,8 +1,27 @@
 # MedVault
 
-Expediente médico personal, local-first, con un asistente que explica tus datos sin diagnosticar. React Native 0.88 + Expo SDK 58 + TypeScript + SQLite. La IA corre en el teléfono (Gemma vía llama.cpp); la única conexión a internet es la descarga del modelo, bajo consentimiento.
+Expediente médico personal, local-first, con un asistente que explica tus datos sin diagnosticar. Pensado para personas sin conocimientos médicos: qué tienes registrado, qué no conviene mezclar y qué efectos vigilar, siempre con fuentes y remitiendo al médico o farmacéutico. React Native 0.88 + Expo SDK 58 + TypeScript + SQLite cifrada. La IA corre en el teléfono (Gemma vía llama.cpp); la única conexión a internet es la descarga del modelo, bajo consentimiento.
 
-Documentación: `docs/` (`product-spec`, `architecture`, `data-model`, `ai-spec`, `emergency-spec`, `progress`).
+> **Aviso importante.** MedVault es informativa. **No diagnostica, no receta, no cambia dosis ni suspende tratamientos, y no sustituye a un médico ni a un farmacéutico.** Las advertencias de medicamentos salen de una lista limitada basada en fichas técnicas (FDA/EMA/AEMPS) y la OMS; que no aparezca una advertencia no significa que una combinación sea segura. Ante una emergencia, llama a los servicios de emergencia de tu país. Esta es una versión de prueba: puede tener errores.
+
+Documentación: `docs/` (`product-spec`, `architecture`, `data-model`, `ai-spec`, `emergency-spec`, `progress`). Licencia MIT (`LICENSE`), atribuciones en `NOTICE.md`.
+
+## Probar la app (Android)
+
+1. Descarga el `app-release.apk` de la última [Release](../../releases) y comprueba el SHA-256 que aparece en sus notas.
+2. En el teléfono, permite instalar desde esa fuente cuando Android lo pida (es normal fuera de Google Play).
+3. Requisitos: Android 7+ con procesador de 64 bits. Para el modelo local: 3 GB de RAM (Gemma 3 1B, 0,8 GB de descarga) o 6 GB (Gemma 4 E2B, 3,7 GB, lee fotos de recetas). Sin modelo, el asistente usa solo reglas y tu expediente.
+4. En Ajustes puedes cargar datos de ejemplo para explorar sin escribir datos reales. Te recomendamos probar primero así.
+
+Qué funciona y qué falta en esta versión:
+
+| Funciona | Falta o sin probar |
+|---|---|
+| Expediente cifrado, chat, advertencias de medicamentos, tarjeta de emergencia, adjuntar foto o PDF con revisión antes de guardar, Gemma 3 1B en el teléfono | Gemma 4 E2B leyendo fotos (sin probar en teléfonos reales), iPhone, actualizaciones automáticas, revisión de la base de advertencias por un profesional |
+
+## Dar feedback
+
+Abre un [Issue](../../issues/new/choose) con la plantilla "Feedback de prueba" o "Error". No pegues datos médicos reales: usa ejemplos inventados o los datos de ejemplo de la app.
 
 ## Requisitos
 

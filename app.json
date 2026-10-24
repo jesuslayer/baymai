@@ -2,7 +2,7 @@
   "expo": {
     "name": "MedVault",
     "slug": "medvault",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "scheme": "medvault",
     "plugins": [
       [
@@ -42,7 +42,15 @@
         }
       ],
       "expo-dev-client",
-      "expo-splash-screen"
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#F5F7F3"
+        }
+      ],
+      "./plugins/withReleaseSigning.js"
     ],
     "experiments": {
       "typedRoutes": true
@@ -56,7 +64,13 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "app.medvault.local"
-    }
+      "package": "app.medvault.local",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#2C765B"
+      }
+    },
+    "icon": "./assets/icon.png"
   }
 }
