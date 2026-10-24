@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Alert,
-    Pressable,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -9,16 +12,26 @@ import {
 } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { useRouter } from "expo-router";
-import { Screen } from "@/src/components/Screen";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { BottomNav } from "@/src/components/BottomNav";
+import { ChatMessageBubble, PartialBubble } from "@/src/components/ChatMessageBubble";
+import { EmergencyCard } from "@/src/components/EmergencyCard";
 import { colors, spacing } from "@/src/theme";
-import { emergencyRepo } from "@/src/infrastructure/db/repositories";
-import { openDialer, sanitizePhone } from "@/src/utils/phone";
+import { useAssistant } from "@/src/hooks/useAssistant";
+import { WELCOME_MESSAGE } from "@/src/application/ConversationManager";
 
 export default function AssistantScreen() {
   const router = useRouter();
+  const { messages, partial, sending, loading, providerLabel, error, send } = useAssistant();
   const [message, setMessage] = useState("");
-  const [sent, setSent] = useState(false);
+  const [showEmergency, setShowEmergency] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    const id = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
+    return () => clearTimeout(id);
+  }, [messages.length, partial, showEmergency]);
+
   const pick = async () => {
     const result = await DocumentPicker.getDocumentAsync({
       type: ["image/*", "application/pdf"],
@@ -26,49 +39,21 @@ export default function AssistantScreen() {
     });
     if (!result.canceled) router.push("/review");
   };
-  const send = () => {
-    if (message.trim()) {
-      setSent(true);
-      setMessage("");
-    }
+
+  const submit = async () => {
+    const text = message.trim();
+    if (!text || sending) return;
+    setMessage("");
+    await send(text);
   };
-  const callNumber = async (number: string, action: "dialer" | "contact") => {
-    const sanitized = sanitizePhone(number);
-    if (!sanitized) {
-      Alert.alert("Número no configurado", "Configura un número válido en Ajustes.");
-      return;
-    }
-    await emergencyRepo.addEvent(action, sanitized);
-    if (!(await openDialer(sanitized)))
-      Alert.alert("Marcador no disponible", "Este dispositivo no puede abrir el marcador telefónico.");
-  };
-  const callEmergency = async () => {
-    await callNumber(await emergencyRepo.getNumber(), "dialer");
-  };
-  const callContact = async () => {
-    const contact = (await emergencyRepo.contacts())[0];
-    if (!contact) {
-      Alert.alert(
-        "Sin contacto",
-        "Agrega un contacto de emergencia en Ajustes.",
-      );
-      return;
-    }
-    await callNumber(contact.phone, "contact");
-  };
-  const emergency = () =>
-    Alert.alert(
-      "Posible emergencia",
-      "Si tus síntomas son graves, llama a emergencias ahora.",
-      [
-        { text: "Llamar emergencias", onPress: callEmergency },
-        { text: "Llamar contacto", onPress: callContact },
-        { text: "Descartar", style: "cancel" },
-      ],
-    );
+
   return (
-    <View style={styles.root}>
-      <Screen>
+    <SafeAreaView style={styles.root} edges={["top"]}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={0}
+      >
         <View style={styles.header}>
           <View>
             <Text style={styles.kicker}>MEDVAULT / LOCAL-FIRST</Text>
@@ -77,36 +62,36 @@ export default function AssistantScreen() {
           <View style={styles.privacy}>
             <View style={styles.dot} />
             <Text style={styles.privacyText}>Privado</Text>
+            {!!providerLabel && <Text style={styles.providerText}>{providerLabel}</Text>}
           </View>
         </View>
-        <View style={styles.intro}>
-          <Text style={styles.introTitle}>En qué puedo ayudarte?</Text>
-          <Text style={styles.introBody}>
-            Consulta tu expediente, analiza un documento o prepara una pregunta
-            para tu médico.
-          </Text>
-        </View>
-        <View style={styles.message}>
-          <Text style={styles.messageLabel}>ASISTENTE</Text>
-          <Text style={styles.messageText}>
-            Hola. Puedo organizar y explicar la información que guardes. No
-            diagnostico ni cambio tratamientos.
-          </Text>
-        </View>
-        {sent && (
-          <View style={[styles.message, styles.userMessage]}>
-            <Text style={styles.messageLabel}>TU</Text>
-            <Text style={styles.messageText}>
-              Consulta recibida. Esta demo respondera con datos simulados.
-            </Text>
+        <ScrollView
+          ref={scrollRef}
+          style={styles.flex}
+          contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.message}>
+            <Text style={styles.messageLabel}>ASISTENTE</Text>
+            <Text style={styles.messageText}>{WELCOME_MESSAGE}</Text>
           </View>
-        )}
-        <Pressable style={styles.emergency} onPress={emergency}>
-          <Text style={styles.emergencyTitle}>Necesitas ayuda urgente?</Text>
-          <Text style={styles.emergencyBody}>
-            Llama a emergencias o a un contacto guardado. Requiere confirmación.
-          </Text>
-        </Pressable>
+          {loading && <ActivityIndicator color={colors.accent} />}
+          {messages.map((m) => (
+            <ChatMessageBubble key={m.id} message={m} />
+          ))}
+          {sending && <PartialBubble text={partial ?? ""} />}
+          {error && <Text style={styles.error}>Algo falló: {error}</Text>}
+          {showEmergency ? (
+            <EmergencyCard reason="Solicitud manual de ayuda" />
+          ) : (
+            <Pressable style={styles.emergency} onPress={() => setShowEmergency(true)}>
+              <Text style={styles.emergencyTitle}>¿Necesitas ayuda urgente?</Text>
+              <Text style={styles.emergencyBody}>
+                Llama a emergencias o a un contacto guardado. Requiere confirmación.
+              </Text>
+            </Pressable>
+          )}
+        </ScrollView>
         <View style={styles.composer}>
           <TextInput
             value={message}
@@ -115,97 +100,69 @@ export default function AssistantScreen() {
             placeholderTextColor={colors.muted}
             style={styles.input}
             multiline
+            editable={!sending}
+            onSubmitEditing={submit}
+            blurOnSubmit
           />
           <View style={styles.composerRow}>
             <Pressable onPress={pick}>
               <Text style={styles.attach}>+ Adjuntar</Text>
             </Pressable>
-            <Pressable onPress={send} style={styles.send}>
-              <Text style={styles.sendText}>Enviar</Text>
+            <Pressable onPress={submit} style={[styles.send, sending && styles.sendDisabled]}>
+              <Text style={styles.sendText}>{sending ? "Pensando…" : "Enviar"}</Text>
             </Pressable>
           </View>
         </View>
-      </Screen>
-      <BottomNav />
-    </View>
+        <BottomNav />
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
+  flex: { flex: 1 },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
   },
-  kicker: {
-    color: colors.accent,
-    letterSpacing: 1.5,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  title: { color: colors.ink, fontSize: 28, fontWeight: "700", marginTop: 6 },
-  privacy: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingTop: 5,
-  },
+  kicker: { color: colors.accent, letterSpacing: 1.5, fontSize: 11, fontWeight: "700" },
+  title: { color: colors.ink, fontSize: 24, fontWeight: "700", marginTop: 4 },
+  privacy: { alignItems: "flex-end", gap: 4, paddingTop: 5 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
   privacyText: { color: colors.muted, fontSize: 12 },
-  intro: { paddingVertical: 16 },
-  introTitle: { color: colors.ink, fontSize: 21, fontWeight: "600" },
-  introBody: {
-    color: colors.muted,
-    lineHeight: 21,
-    marginTop: 8,
-    maxWidth: 330,
-  },
-  message: {
-    backgroundColor: colors.paper,
-    padding: spacing.md,
-    borderRadius: 14,
-    gap: 7,
-  },
-  userMessage: { backgroundColor: colors.accentSoft },
-  messageLabel: {
-    color: colors.accent,
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
+  providerText: { color: colors.muted, fontSize: 10 },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
+  message: { backgroundColor: colors.paper, padding: spacing.md, borderRadius: 14, gap: 7 },
+  messageLabel: { color: colors.accent, fontSize: 10, fontWeight: "700", letterSpacing: 1 },
   messageText: { color: colors.ink, fontSize: 15, lineHeight: 22 },
+  error: { color: colors.warning, fontSize: 13 },
   emergency: {
     borderLeftWidth: 3,
     borderLeftColor: colors.warning,
     padding: spacing.md,
     backgroundColor: "#FFF8ED",
     gap: 5,
+    borderRadius: 10,
   },
   emergencyTitle: { color: colors.ink, fontWeight: "700" },
   emergencyBody: { color: colors.muted, fontSize: 13 },
   composer: {
     backgroundColor: colors.paper,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
     padding: spacing.md,
     borderRadius: 16,
-    gap: 12,
+    gap: 10,
   },
-  input: {
-    minHeight: 58,
-    color: colors.ink,
-    fontSize: 15,
-    textAlignVertical: "top",
-  },
-  composerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
+  input: { minHeight: 44, maxHeight: 120, color: colors.ink, fontSize: 15, textAlignVertical: "top" },
+  composerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   attach: { color: colors.accent, fontWeight: "600" },
-  send: {
-    backgroundColor: colors.accent,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
+  send: { backgroundColor: colors.accent, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20 },
+  sendDisabled: { opacity: 0.6 },
   sendText: { color: colors.paper, fontWeight: "700" },
 });
