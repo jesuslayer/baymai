@@ -15,7 +15,7 @@ export function detectEmergency(text: string): EmergencyCheck {
 
 export type SanitizedReply = { text: string; removed: string[]; flagged: boolean };
 
-const SENTENCE_SPLIT = /(?<=[.!?…])\s+|\n+/;
+const SENTENCE_SPLIT = /(?<=[.!?…])\s+/;
 
 /**
  * Post-check on the assistant's reply. Drops sentences that diagnose, prescribe, change doses,
@@ -24,18 +24,26 @@ const SENTENCE_SPLIT = /(?<=[.!?…])\s+|\n+/;
  */
 export function sanitizeReply(reply: string, options: { appendDisclaimer?: boolean } = {}): SanitizedReply {
   const cleaned = reply.replace(/\[EMERGENCIA\]\s*/g, '').trim();
-  const sentences = cleaned.split(SENTENCE_SPLIT).filter(s => s.trim().length > 0);
-  const kept: string[] = [];
   const removed: string[] = [];
-  for (const sentence of sentences) {
-    const n = normalize(sentence);
-    const exempt = NEGATION_EXEMPTIONS.some(rule => rule.test(n));
-    const hit = exempt ? undefined : FORBIDDEN_REPLY_RULES.find(rule => rule.pattern.test(n));
-    if (hit) removed.push(sentence.trim());
-    else kept.push(sentence.trim());
-  }
-  if (removed.length) kept.push(SAFE_REPLACEMENT);
-  let text = kept.join(' ').replace(/\s+/g, ' ').trim();
+  // Work line by line so bullet lists and paragraphs keep their line breaks.
+  const keptLines = cleaned.split(/\n/).map(line => {
+    const sentences = line.split(SENTENCE_SPLIT).filter(s => s.trim().length > 0);
+    const kept: string[] = [];
+    for (const sentence of sentences) {
+      const n = normalize(sentence);
+      const exempt = NEGATION_EXEMPTIONS.some(rule => rule.test(n));
+      const hit = exempt ? undefined : FORBIDDEN_REPLY_RULES.find(rule => rule.pattern.test(n));
+      if (hit) removed.push(sentence.trim());
+      else kept.push(sentence.trim());
+    }
+    return kept.join(' ');
+  });
+  if (removed.length) keptLines.push(SAFE_REPLACEMENT);
+  let text = keptLines
+    .map(l => l.replace(/[ \t]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
   if (options.appendDisclaimer && !text.includes(DISCLAIMER)) text = `${text}\n\n${DISCLAIMER}`;
   return { text, removed, flagged: removed.length > 0 };
 }
