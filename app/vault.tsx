@@ -4,10 +4,21 @@ import { useFocusEffect } from "expo-router";
 import { Screen } from "@/src/components/Screen";
 import { BottomNav } from "@/src/components/BottomNav";
 import { colors, spacing } from "@/src/theme";
-import type { Allergy, LabResult, MedicalCondition, Medication } from "@/src/domain/types";
+import { Pressable } from "react-native";
+import { useRouter } from "expo-router";
+import type {
+  Allergy,
+  AnalysisJob,
+  LabResult,
+  MedicalCondition,
+  MedicalDocument,
+  Medication,
+} from "@/src/domain/types";
 import {
   allergiesRepo,
+  analysisRepo,
   conditionsRepo,
+  documentsRepo,
   labResultsRepo,
   medicationsRepo,
 } from "@/src/infrastructure/db/repositories";
@@ -17,9 +28,24 @@ type VaultData = {
   allergies: Allergy[];
   conditions: MedicalCondition[];
   labs: LabResult[];
+  documents: MedicalDocument[];
+  jobs: Record<string, AnalysisJob>;
+};
+
+const STATUS_LABEL: Record<AnalysisJob["status"], string> = {
+  DRAFT: "Sin analizar",
+  WAITING_CONSENT: "Esperando confirmación",
+  PROCESSING_LOCAL: "Analizando",
+  PROCESSING_CLOUD: "Analizando",
+  NEEDS_REVIEW: "Pendiente de revisión",
+  COMPLETED: "Analizado",
+  FAILED: "No se pudo leer",
+  SAVED: "Guardado",
+  DISCARDED: "Descartado",
 };
 
 export default function VaultScreen() {
+  const router = useRouter();
   const [data, setData] = useState<VaultData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,9 +57,11 @@ export default function VaultScreen() {
         allergiesRepo.list(),
         conditionsRepo.list(),
         labResultsRepo.list(),
+        documentsRepo.list(),
+        analysisRepo.latestByDocument(),
       ])
-        .then(([medications, allergies, conditions, labs]) => {
-          if (active) setData({ medications, allergies, conditions, labs });
+        .then(([medications, allergies, conditions, labs, documents, jobs]) => {
+          if (active) setData({ medications, allergies, conditions, labs, documents, jobs });
         })
         .catch((err) => {
           if (active) setError(String(err?.message ?? err));
@@ -49,7 +77,8 @@ export default function VaultScreen() {
     !data.medications.length &&
     !data.allergies.length &&
     !data.conditions.length &&
-    !data.labs.length;
+    !data.labs.length &&
+    !data.documents.length;
 
   return (
     <View style={styles.root}>
@@ -133,6 +162,31 @@ export default function VaultScreen() {
             ))}
           </>
         )}
+        {data && data.documents.length > 0 && (
+          <>
+            <Text style={styles.section}>Documentos</Text>
+            {data.documents.map((doc) => {
+              const job = data.jobs[doc.id];
+              const status = job ? STATUS_LABEL[job.status] : "Sin analizar";
+              const open = job && ["DRAFT", "WAITING_CONSENT", "NEEDS_REVIEW", "FAILED"].includes(job.status);
+              return (
+                <Pressable
+                  style={styles.row}
+                  key={doc.id}
+                  onPress={() => job && router.push({ pathname: "/review", params: { jobId: job.id } })}
+                >
+                  <View style={styles.rowText}>
+                    <Text style={styles.name}>{doc.name}</Text>
+                    <Text style={styles.meta}>
+                      {doc.kind.toUpperCase()} · {doc.createdAt.slice(0, 10)}
+                    </Text>
+                  </View>
+                  <Text style={open ? styles.pending : styles.inactive}>{status.toUpperCase()}</Text>
+                </Pressable>
+              );
+            })}
+          </>
+        )}
       </Screen>
       <BottomNav />
     </View>
@@ -161,6 +215,7 @@ const styles = StyleSheet.create({
   meta: { color: colors.muted, fontSize: 13, marginTop: 5 },
   active: { color: colors.accent, fontSize: 10, fontWeight: "700" },
   inactive: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+  pending: { color: colors.warning, fontSize: 10, fontWeight: "700" },
   record: { borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 12 },
   label: { color: colors.muted, fontSize: 12 },
   value: { color: colors.ink, fontSize: 16, fontWeight: "600", marginTop: 4 },

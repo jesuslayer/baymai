@@ -8,6 +8,7 @@ import type { EmergencyContact } from "@/src/domain/types";
 import { emergencyRepo, settingsRepo } from "@/src/infrastructure/db/repositories";
 import { clearAllTables, getDatabaseInfo } from "@/src/infrastructure/db/database";
 import { loadDemoData } from "@/src/infrastructure/db/demoData";
+import { deleteAllStoredFiles } from "@/src/infrastructure/files/documentStore";
 import { sanitizePhone } from "@/src/utils/phone";
 
 export default function SettingsScreen() {
@@ -93,6 +94,7 @@ export default function SettingsScreen() {
         style: "destructive",
         onPress: async () => {
           await clearAllTables();
+          deleteAllStoredFiles();
           await load();
           Alert.alert(
             "Datos eliminados",

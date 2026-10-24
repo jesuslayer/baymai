@@ -1,0 +1,119 @@
+import type { AnalysisJob, AnalysisResult, MedicalDocument } from '@/src/domain/types';
+import { isEmptyAnalysis } from '@/src/domain/analysisSchema';
+import {
+  allergiesRepo, analysisRepo, chatRepo, conditionsRepo, documentsRepo, labResultsRepo, medicationsRepo,
+} from '@/src/infrastructure/db/repositories';
+import { getActiveProvider } from '@/src/infrastructure/ai/providerFactory';
+import { storePickedDocument, type PickedAsset } from '@/src/infrastructure/files/documentStore';
+import { isPdfRasterizationSupported, rasterizePdf } from '@/src/infrastructure/files/PdfRasterizer';
+
+export type AttachResult = { document: MedicalDocument; job: AnalysisJob };
+
+/** Stores the attachment, opens a DRAFT job and announces it in the chat. */
+export async function attachDocument(asset: PickedAsset): Promise<AttachResult> {
+  const document = await storePickedDocument(asset);
+  const job = await analysisRepo.create(document.id, 'DRAFT');
+  await chatRepo.insert({
+    role: 'user',
+    content: `Adjunté "${document.name}".`,
+    intent: 'ANALYZE_DOCUMENT',
+    card: { type: 'analysis', jobId: job.id, documentName: document.name, status: job.status },
+  });
+  return { document, job };
+}
+
+export type AnalysisOutcome = { job: AnalysisJob; document: MedicalDocument };
+
+/**
+ * Runs the analysis after the user consented. State machine:
+ * DRAFT → WAITING_CONSENT → PROCESSING_LOCAL → NEEDS_REVIEW | FAILED.
+ */
+export async function runAnalysis(jobId: string, signal?: AbortSignal): Promise<AnalysisOutcome> {
+  const job = await analysisRepo.get(jobId);
+  if (!job) throw new Error('Análisis no encontrado');
+  const document = await documentsRepo.get(job.documentId);
+  if (!document) throw new Error('Documento no encontrado');
+
+  const provider = await getActiveProvider();
+  await analysisRepo.update(jobId, { status: 'PROCESSING_LOCAL', providerUsed: provider.id, error: null });
+  const started = Date.now();
+  try {
+    let imageUris: string[] = [];
+    if (document.kind === 'image') imageUris = [document.uri];
+    else if (document.kind === 'pdf') {
+      if (!isPdfRasterizationSupported() && provider.id !== 'mock') {
+        throw new Error('En esta versión no puedo leer PDF. Adjunta una foto o captura de la página.');
+      }
+      imageUris = (await rasterizePdf(document.uri)).map(p => p.uri);
+      if (!imageUris.length && provider.id !== 'mock') throw new Error('No pude convertir el PDF en imágenes.');
+    } else {
+      throw new Error('Solo puedo analizar imágenes y PDF.');
+    }
+
+    const result = await provider.analyzeDocument({ imageUris }, signal);
+    const durationMs = Date.now() - started;
+    if (result.document_type === 'UNREADABLE' || (isEmptyAnalysis(result) && !result.raw_text)) {
+      await analysisRepo.update(jobId, {
+        status: 'FAILED', result, durationMs,
+        error: 'No pude leer el documento; prueba con una foto más nítida y bien iluminada.',
+      });
+    } else {
+      await analysisRepo.update(jobId, { status: 'NEEDS_REVIEW', result, durationMs, error: null });
+    }
+  } catch (err: any) {
+    await analysisRepo.update(jobId, {
+      status: 'FAILED', durationMs: Date.now() - started,
+      error: String(err?.message ?? err ?? 'Error desconocido'),
+    });
+  }
+  const updated = (await analysisRepo.get(jobId))!;
+  return { job: updated, document };
+}
+
+/** What the user kept after reviewing; items are already edited copies of the extracted ones. */
+export type ReviewSelection = {
+  medications: AnalysisResult['medications'];
+  allergies: AnalysisResult['allergies'];
+  conditions: AnalysisResult['conditions'];
+  labResults: AnalysisResult['lab_results'];
+  labDate: string | null;
+};
+
+/** Writes the confirmed items into the vault and closes the job as SAVED. */
+export async function saveReview(jobId: string, selection: ReviewSelection): Promise<number> {
+  const job = await analysisRepo.get(jobId);
+  if (!job) throw new Error('Análisis no encontrado');
+  const base = { source: 'ai' as const, confirmed: true, documentId: job.documentId };
+  let count = 0;
+  for (const m of selection.medications) {
+    await medicationsRepo.insert({ ...base, name: m.name, dose: m.dose, frequency: m.frequency, duration: m.duration, route: m.route, active: true });
+    count++;
+  }
+  for (const a of selection.allergies) {
+    await allergiesRepo.insert({ ...base, substance: a.substance, reaction: a.reaction, severity: null });
+    count++;
+  }
+  for (const c of selection.conditions) {
+    await conditionsRepo.insert({ ...base, name: c.name, status: c.status, diagnosedAt: null });
+    count++;
+  }
+  for (const l of selection.labResults) {
+    await labResultsRepo.insert({ ...base, test: l.test, value: l.value, unit: l.unit, referenceRange: l.reference_range, takenAt: selection.labDate });
+    count++;
+  }
+  await analysisRepo.update(jobId, { status: 'SAVED' });
+  const document = await documentsRepo.get(job.documentId);
+  await chatRepo.insert({
+    role: 'assistant',
+    content: count
+      ? `Guardé ${count} registro${count > 1 ? 's' : ''} de "${document?.name ?? 'documento'}" en tu expediente.`
+      : `No guardé ningún registro de "${document?.name ?? 'documento'}".`,
+    intent: 'ANALYZE_DOCUMENT',
+    card: document ? { type: 'analysis', jobId, documentName: document.name, status: 'SAVED' } : null,
+  });
+  return count;
+}
+
+export async function discardAnalysis(jobId: string): Promise<void> {
+  await analysisRepo.update(jobId, { status: 'DISCARDED' });
+}

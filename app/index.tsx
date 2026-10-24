@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,7 +12,7 @@ import {
   View,
 } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BottomNav } from "@/src/components/BottomNav";
 import { ChatMessageBubble, PartialBubble } from "@/src/components/ChatMessageBubble";
@@ -19,10 +20,11 @@ import { EmergencyCard } from "@/src/components/EmergencyCard";
 import { colors, spacing } from "@/src/theme";
 import { useAssistant } from "@/src/hooks/useAssistant";
 import { WELCOME_MESSAGE } from "@/src/application/ConversationManager";
+import { attachDocument } from "@/src/application/AnalysisService";
 
 export default function AssistantScreen() {
   const router = useRouter();
-  const { messages, partial, sending, loading, providerLabel, error, send } = useAssistant();
+  const { messages, partial, sending, loading, providerLabel, error, send, reload } = useAssistant();
   const [message, setMessage] = useState("");
   const [showEmergency, setShowEmergency] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -32,12 +34,32 @@ export default function AssistantScreen() {
     return () => clearTimeout(id);
   }, [messages.length, partial, showEmergency]);
 
+  // Refresh the history when coming back from the review screen.
+  useFocusEffect(
+    useCallback(() => {
+      reload().catch(() => undefined);
+    }, [reload]),
+  );
+
   const pick = async () => {
     const result = await DocumentPicker.getDocumentAsync({
       type: ["image/*", "application/pdf"],
       copyToCacheDirectory: true,
     });
-    if (!result.canceled) router.push("/review");
+    if (result.canceled || !result.assets?.length) return;
+    const asset = result.assets[0];
+    try {
+      const { job } = await attachDocument({
+        uri: asset.uri,
+        name: asset.name,
+        mimeType: asset.mimeType ?? null,
+        size: asset.size ?? null,
+      });
+      await reload();
+      router.push({ pathname: "/review", params: { jobId: job.id } });
+    } catch (err: any) {
+      Alert.alert("No se pudo adjuntar", String(err?.message ?? err));
+    }
   };
 
   const submit = async () => {
