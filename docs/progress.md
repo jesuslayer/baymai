@@ -72,6 +72,10 @@
 - **Bilingüe español/inglés**: módulo `src/i18n` con diccionarios tipados, idioma del teléfono + selector en Ajustes, todas las pantallas, el asistente, la capa de seguridad, el router, la base de advertencias (textos en inglés en `drugKnowledge.en.ts` y 56 entradas con nombres en inglés) y los prompts. Verificado en el emulador: cambio instantáneo de idioma; Gemma respondía en español por el historial → prompt reforzado. 53 pruebas.
 - Publicación preparada: historial git anónimo (filter-branch), LICENSE MIT, NOTICE, README con aviso y guía de prueba, plantillas de Issues, icono provisional, keystore propia fuera del repo (`C:\Users\<usuario>\.medvault\`) con plugin de firma, primer `app-release.apk`/`.aab` ARM64 firmados. El escaneo detectó la IP local (`react_native_dev_server_ip`) y rutas de la caché de Gradle en las librerías nativas → recompilar con `-PreactNativeDevServerIp=127.0.0.1` y `GRADLE_USER_HOME` sin el nombre de usuario.
 
+### 2026-10-24 · Release limpio v0.2.0
+- `dist/medvault-v0.2.0-arm64.apk` (129 MB) y `dist/medvault-v0.2.0.aab` (108 MB), firmados con el certificado `CN=MedVault` (firma v2), `versionCode 2`, solo `arm64-v8a`, compilados con `GRADLE_USER_HOME=D:\gradle-home` y `-PreactNativeDevServerIp=127.0.0.1`. Escaneo de privacidad: sin usuario, sin correo, sin IP local; solo el nombre de la carpeta del proyecto en rutas de compilación y el diccionario Brotli de una librería. SHA-256 en `dist/RELEASE-NOTES-v0.2.0.md`.
+- Pendiente de decisión del usuario: dónde crear el repositorio privado (cuenta personal u organización) para subir el código y la Release.
+
 ## Pendiente
 
 - Probar Gemma 4 E2B con visión (3,7 GB) en el emulador o, mejor, en un teléfono ARM real.
