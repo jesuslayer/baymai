@@ -30,6 +30,24 @@ const CHAT_STOP = ['<end_of_turn>', '<turn|>', '<|im_end|>'];
 const HISTORY_TURNS = 6;
 
 /**
+ * Gemma's chat template requires strict user/assistant alternation. Merge consecutive same-role
+ * turns, drop a leading assistant turn and a trailing user turn (the new message follows it).
+ */
+export function normalizeHistory(history: { role: 'user' | 'assistant'; content: string }[]): { role: 'user' | 'assistant'; content: string }[] {
+  const merged: { role: 'user' | 'assistant'; content: string }[] = [];
+  for (const turn of history) {
+    const content = turn.content.trim();
+    if (!content) continue;
+    const last = merged[merged.length - 1];
+    if (last && last.role === turn.role) last.content = `${last.content}\n\n${content}`;
+    else merged.push({ role: turn.role, content });
+  }
+  while (merged.length && merged[0].role === 'assistant') merged.shift();
+  if (merged.length && merged[merged.length - 1].role === 'user') merged.pop();
+  return merged.slice(-HISTORY_TURNS * 2);
+}
+
+/**
  * On-device provider backed by llama.cpp through llama.rn. Loads the model the user picked in
  * Ajustes, streams tokens, and uses the vision projector only while analysing a document.
  */
@@ -90,7 +108,7 @@ export class LocalLLMProvider implements AIProvider {
     const hint = intentHint(input.intent);
     const messages: RNLlamaOAICompatibleMessage[] = [
       { role: 'system', content: buildChatSystemPrompt(input.context.text, input.warningsText) },
-      ...input.history.slice(-HISTORY_TURNS * 2).map(t => ({ role: t.role, content: t.content })),
+      ...normalizeHistory(input.history),
       { role: 'user', content: hint ? `${hint}\n\n${input.message}` : input.message },
     ];
     const onAbort = () => void ctx.stopCompletion();

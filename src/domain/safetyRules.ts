@@ -41,6 +41,8 @@ export const FORBIDDEN_REPLY_RULES: ForbiddenRule[] = [
 
 /** Sentences that negate a claim are allowed even if a forbidden pattern appears inside them. */
 export const NEGATION_EXEMPTIONS: RegExp[] = [
+  // Restating what the user already registered is allowed ("Según tu expediente, tienes hipertensión").
+  /\bsegun tu expediente\b|\btienes registrad[oa]s?\b|\bregistrad[oa]s? en tu expediente\b|\ben tu expediente (figura|aparece|consta)\b/,
   /\bno (puedo|podemos|es posible) (confirmar|asegurar|garantizar|afirmar|saber)\b/,
   /\bno (es|son|esta|estan) (necesariamente )?segur[oa]s?\b/,
   /\bno (tengo|hay) (forma|manera) de (confirmar|saber)\b/,

@@ -15,6 +15,17 @@ export function detectEmergency(text: string): EmergencyCheck {
 
 export type SanitizedReply = { text: string; removed: string[]; flagged: boolean };
 
+/** Small models ignore "no markdown"; turn the common bits into plain text the chat can show. */
+export function stripMarkdown(text: string): string {
+  return text
+    .replace(/^#{1,6}\s*/gm, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/(^|[^*])\*(?!\s)([^*\n]+?)\*(?!\*)/g, '$1$2')
+    .replace(/^\s*[*\-•]\s+/gm, '• ')
+    .replace(/`([^`\n]+)`/g, '$1');
+}
+
 const SENTENCE_SPLIT = /(?<=[.!?…])\s+/;
 
 /**
@@ -23,7 +34,7 @@ const SENTENCE_SPLIT = /(?<=[.!?…])\s+/;
  * Also strips the `[EMERGENCIA]` marker the model may emit.
  */
 export function sanitizeReply(reply: string, options: { appendDisclaimer?: boolean } = {}): SanitizedReply {
-  const cleaned = reply.replace(/\[EMERGENCIA\]\s*/g, '').trim();
+  const cleaned = stripMarkdown(reply.replace(/\[EMERGENCIA\]\s*/g, '')).trim();
   const removed: string[] = [];
   // Work line by line so bullet lists and paragraphs keep their line breaks.
   const keptLines = cleaned.split(/\n/).map(line => {

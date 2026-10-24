@@ -54,6 +54,25 @@
   4. `ninja` 1.10 de CMake 3.22 no soporta rutas largas → CMake 3.31.6 vía `cmake.dir` en `local.properties`.
 - Emulador `Medium_Phone_API_36.1` con RAM subida a 6 GB (backup `config.ini.bak-medvault`).
 
+### 2026-10-24 · Sesión 6 (build y pruebas en emulador)
+- Build Android debug **exitoso** (`app-debug.apk`, 129 MB, x86_64) tras tres obstáculos más: demonio de Gradle zombi, falta de memoria (Chrome + emulador + Gradle) → emulador apagado durante la compilación y `org.gradle.workers.max=4`, y `expo-splash-screen` requerido por el dev client.
+- Metro se colgaba indexando los artefactos nativos → `blockList` en `metro.config.js`.
+- **Probado en el emulador (Android 16, x86_64, 6 GB)**:
+  - Base de datos **SQLite cifrada** (SQLCipher activo, lo indica Ajustes).
+  - Datos de ejemplo, expediente, chat con reglas y tarjeta de **advertencias documentadas** (Ibuprofeno + Losartán con fuente).
+  - Adjuntar receta (selector de archivos del sistema) → copia privada → consentimiento → revisión editable con confianza por campo → descartar.
+  - **Descarga de Gemma 3 1B** (806 MB) con diálogo de consentimiento, barra de progreso, pausa/cancelar, recuperación tras un corte de red y marcador `.complete`.
+  - **Gemma 3 1B respondiendo en el dispositivo**: carga 1 s; 660 tokens de prompt a 8,8 tok/s y generación a 7,3 tok/s en CPU x86 (102 s en total). En un teléfono ARM con dotprod/i8mm se espera varias veces más rápido.
+- Correcciones salidas de la prueba: alternancia estricta usuario/asistente que exige la plantilla de Gemma (`normalizeHistory`), respaldo automático al proveedor de reglas si el modelo local falla, saltos de línea y Markdown en las respuestas, exención para frases que repiten lo registrado.
+- 49 pruebas unitarias en verde.
+
+## Pendiente
+
+- Probar Gemma 4 E2B con visión (3,7 GB) en el emulador o, mejor, en un teléfono ARM real.
+- Generar APK de release para ARM64 (`gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a`, ~20 min y mucha RAM) o `eas build -p android` en la nube. Lleva firma de depuración; para Play Store hace falta keystore propio.
+- iPhone: EAS Build + Apple Developer Program.
+- Afinar la base de advertencias con un farmacéutico/médico antes de publicarla.
+
 ## Siguiente
 
 1. Fase 3: `llama.rn` + `ModelManager` (descarga con consentimiento) + `LocalLLMProvider` (Gemma 3 1B texto; Gemma 4 E2B + mmproj visión). Selector de proveedor en Ajustes.

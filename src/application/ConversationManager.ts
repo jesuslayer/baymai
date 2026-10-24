@@ -2,6 +2,7 @@ import type { ChatCard, ChatMessage, Intent } from '@/src/domain/types';
 import { SAFE_PHRASES } from '@/src/domain/safetyRules';
 import { chatRepo, notesRepo } from '@/src/infrastructure/db/repositories';
 import { getActiveProvider } from '@/src/infrastructure/ai/providerFactory';
+import { MockAIProvider } from '@/src/infrastructure/ai/MockAIProvider';
 import type { ChatTurn } from '@/src/infrastructure/ai/AIProvider';
 import { classifyIntent, extractNoteBody } from './IntentRouter';
 import { buildPatientContext, type PatientContext } from './PatientContextService';
@@ -87,17 +88,27 @@ export async function sendMessage(text: string, options: SendOptions = {}): Prom
   const warningsText = report ? formatReport(report) : undefined;
 
   let partial = '';
-  const raw = await provider.chat(
-    { intent, message: trimmed, history, context, warningsText },
-    token => {
-      partial += token;
-      options.onPartial?.(partial);
-    },
-    options.signal,
-  );
+  const onToken = (token: string) => {
+    partial += token;
+    options.onPartial?.(partial);
+  };
+  const chatInput = { intent, message: trimmed, history, context, warningsText };
+  let raw: string;
+  let fallbackNote = '';
+  try {
+    raw = await provider.chat(chatInput, onToken, options.signal);
+  } catch (err: any) {
+    if (provider.id === 'mock' || options.signal?.aborted) throw err;
+    // The on-device model failed (memory, template, abort): answer with the rule-based provider instead.
+    console.warn('[MedVault] local provider failed, falling back to rules', err);
+    partial = '';
+    raw = await new MockAIProvider().chat(chatInput, onToken);
+    fallbackNote = '\n\n(El modelo local no pudo responder esta vez; esta respuesta usa solo tu expediente.)';
+  }
 
   const modelFlaggedEmergency = replyFlagsEmergency(raw);
-  const { text: safeText } = sanitizeReply(raw, { appendDisclaimer: provider.id !== 'mock' });
+  const { text: sanitized } = sanitizeReply(raw, { appendDisclaimer: provider.id !== 'mock' && !fallbackNote });
+  const safeText = `${sanitized}${fallbackNote}`;
   const card: ChatCard | null = modelFlaggedEmergency
     ? { type: 'emergency', reason: 'El asistente detectó síntomas que requieren atención' }
     : report && report.warnings.length

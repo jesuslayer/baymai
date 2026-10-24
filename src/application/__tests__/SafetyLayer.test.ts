@@ -49,6 +49,12 @@ describe('sanitizeReply', () => {
     expect(sanitizeReply('No tienes nada grave.').flagged).toBe(true);
   });
 
+  it('allows restating registered conditions and strips markdown', () => {
+    const out = sanitizeReply('Según tu expediente, tienes hipertensión.\n* **Dieta:** menos sal.\n* Ejercicio regular.');
+    expect(out.flagged).toBe(false);
+    expect(out.text).toBe('Según tu expediente, tienes hipertensión.\n• Dieta: menos sal.\n• Ejercicio regular.');
+  });
+
   it('does not flag negated claims', () => {
     expect(sanitizeReply('No puedo confirmar si una combinación es segura.').flagged).toBe(false);
     expect(sanitizeReply('Ese medicamento no es seguro para todos; consulta con tu médico.').flagged).toBe(false);
