@@ -7,7 +7,7 @@ type Rule = { intent: Intent; pattern: RegExp };
 const RULES: Rule[] = [
   { intent: 'SAVE_NOTE', pattern: /^(nota|anota|apunta|guarda (una |esta )?nota|recuerda que|recordar que|registra que)\b|\bguard(a|ame) (esto|esta nota)\b/ },
   { intent: 'ANALYZE_DOCUMENT', pattern: /\b(analiza|revisa|lee|procesa|extrae)\b.*\b(documento|receta|foto|imagen|pdf|archivo|resultado|informe|estudio)\b|\badjunt(o|ar|e)\b/ },
-  { intent: 'CHECK_CONTRAINDICATION', pattern: /\bpuedo tomar\b|\binteracci|\bcontraindic|\bjunto con\b|\bmezclar\b|\bcompatible|\bal mismo tiempo que\b|\bcombinar\b/ },
+  { intent: 'CHECK_CONTRAINDICATION', pattern: /\bpuedo (tomar|tomarme|usar|beber)\b|\binteracci|\bcontraindic|\bjunto con\b|\bmezclar\b|\bcompatible|\bal mismo tiempo que\b|\bcombinar\b|\befectos? (secundarios?|adversos?)\b|\bque no debo\b|\bes (malo|peligroso|seguro)\b|\bme hace dano\b|\breaccion(es)? (adversa|secundaria)|\bprecaucion/ },
   { intent: 'QUERY_SUMMARY', pattern: /\bresum(e|en|ir)\b|\bexpediente\b|\btodo lo que (tengo|sabes|hay)\b|\bmi (informacion|historial|historia clinica)\b|\bque (tengo|hay) (registrado|guardado)\b|\bmis datos\b/ },
   { intent: 'QUERY_MEDICATIONS', pattern: /\bmedic(amento|ina|acion)|\bpastilla|\bremedio|\bfarmaco|\bdosis\b|\btratamiento\b|\bque (tomo|estoy tomando)\b|\bmis (pastillas|medicinas)\b|\bcuando (tomo|me toca)\b/ },
   { intent: 'QUERY_ALLERGIES', pattern: /\balergi|\balergic/ },

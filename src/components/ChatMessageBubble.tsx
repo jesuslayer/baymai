@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import type { ChatCard, ChatMessage } from "@/src/domain/types";
+import type { ChatCard, ChatMessage, WarningItem } from "@/src/domain/types";
 import { colors, spacing } from "@/src/theme";
 import { formatAllergy, formatCondition, formatLab, formatMedication } from "@/src/application/PatientContextService";
 import { EmergencyCard } from "./EmergencyCard";
@@ -20,9 +20,32 @@ function CardView({ card }: { card: ChatCard }) {
       return <ListCard title="Documento" lines={[`${card.documentName} · ${card.status}`]} />;
     case "note_saved":
       return <ListCard title="Nota" lines={["Guardada en el expediente"]} />;
+    case "warnings":
+      return <WarningsCard items={card.items} />;
     default:
       return null;
   }
+}
+
+const SEVERITY_LABEL = { alta: "RIESGO ALTO", media: "PRECAUCIÓN", baja: "TEN EN CUENTA" } as const;
+
+function WarningsCard({ items }: { items: WarningItem[] }) {
+  return (
+    <View style={styles.listCard}>
+      <Text style={styles.listTitle}>ADVERTENCIAS DOCUMENTADAS</Text>
+      {items.map((w) => (
+        <View key={w.id} style={[styles.warning, w.severity === "alta" && styles.warningHigh]}>
+          <Text style={[styles.warningSeverity, w.severity === "alta" && styles.warningSeverityHigh]}>
+            {SEVERITY_LABEL[w.severity]}
+            {w.kind !== "precaution" ? ` · ${w.drugs.join(" + ")}` : ""}
+          </Text>
+          <Text style={styles.listLine}>{w.risk}</Text>
+          {!!w.advice && <Text style={styles.warningAdvice}>{w.advice}</Text>}
+          <Text style={styles.warningSource}>Fuente: {w.source}</Text>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 function ListCard({ title, lines }: { title: string; lines: string[] }) {
@@ -66,4 +89,10 @@ const styles = StyleSheet.create({
   listCard: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, gap: 4 },
   listTitle: { color: colors.muted, fontSize: 10, fontWeight: "700", letterSpacing: 1 },
   listLine: { color: colors.ink, fontSize: 14 },
+  warning: { borderLeftWidth: 3, borderLeftColor: colors.line, paddingLeft: 8, paddingVertical: 4, gap: 2 },
+  warningHigh: { borderLeftColor: colors.warning },
+  warningSeverity: { color: colors.muted, fontSize: 11, fontWeight: "700" },
+  warningSeverityHigh: { color: colors.warning },
+  warningAdvice: { color: colors.ink, fontSize: 13, fontStyle: "italic" },
+  warningSource: { color: colors.muted, fontSize: 11 },
 });

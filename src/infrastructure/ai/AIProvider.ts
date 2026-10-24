@@ -8,6 +8,8 @@ export type ChatInput = {
   message: string;
   history: ChatTurn[];
   context: PatientContext;
+  /** Plain-text result of the offline interaction checker, when the message named a medicine. */
+  warningsText?: string;
 };
 
 export type AnalyzeInput = {

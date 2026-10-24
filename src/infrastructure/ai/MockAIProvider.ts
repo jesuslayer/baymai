@@ -53,6 +53,10 @@ export class MockAIProvider implements AIProvider {
           : `Resumen de tu expediente:\n\n${context.text}`;
         break;
       case 'CHECK_CONTRAINDICATION': {
+        if (input.warningsText) {
+          reply = input.warningsText;
+          break;
+        }
         const parts: string[] = [];
         if (context.allergies.length) parts.push(`Tienes registradas estas alergias: ${context.allergies.map(a => a.substance).join(', ')}.`);
         if (context.medications.length) parts.push(`Tomas actualmente: ${context.medications.filter(m => m.active).map(m => m.name).join(', ') || 'ningún medicamento activo'}.`);
@@ -70,6 +74,10 @@ export class MockAIProvider implements AIProvider {
         reply = SAFE_PHRASES.emergencyIntro;
         break;
       default:
+        if (input.warningsText) {
+          reply = input.warningsText;
+          break;
+        }
         reply = context.isEmpty
           ? 'Sin un modelo de IA activo solo puedo mostrarte lo que guardas en tu expediente, y ahora está vacío. Puedes preguntarme por tus medicamentos, alergias o laboratorios cuando los registres, o activar el modelo local en Ajustes.'
           : 'Sin un modelo de IA activo solo puedo responder sobre lo que guardas en tu expediente. Pregúntame por tus medicamentos, alergias, condiciones o laboratorios, o activa el modelo local en Ajustes.';

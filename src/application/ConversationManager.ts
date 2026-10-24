@@ -6,6 +6,7 @@ import type { ChatTurn } from '@/src/infrastructure/ai/AIProvider';
 import { classifyIntent, extractNoteBody } from './IntentRouter';
 import { buildPatientContext, type PatientContext } from './PatientContextService';
 import { detectEmergency, replyFlagsEmergency, sanitizeReply } from './SafetyLayer';
+import { checkInteractions, formatReport, type InteractionReport } from './InteractionChecker';
 
 export type SendOptions = {
   /** Called with the partial assistant text while the provider streams. */
@@ -79,9 +80,15 @@ export async function sendMessage(text: string, options: SendOptions = {}): Prom
   const history = (await recentHistory()).slice(0, -1); // exclude the message we just stored
   const provider = await getActiveProvider();
 
+  // Offline reference check whenever the message names a medicine (or asks about one).
+  let report: InteractionReport | null = null;
+  const probe = checkInteractions(trimmed, context.medications, context.allergies);
+  if (intent === 'CHECK_CONTRAINDICATION' || probe.mentioned.length) report = probe;
+  const warningsText = report ? formatReport(report) : undefined;
+
   let partial = '';
   const raw = await provider.chat(
-    { intent, message: trimmed, history, context },
+    { intent, message: trimmed, history, context, warningsText },
     token => {
       partial += token;
       options.onPartial?.(partial);
@@ -93,7 +100,9 @@ export async function sendMessage(text: string, options: SendOptions = {}): Prom
   const { text: safeText } = sanitizeReply(raw, { appendDisclaimer: provider.id !== 'mock' });
   const card: ChatCard | null = modelFlaggedEmergency
     ? { type: 'emergency', reason: 'El asistente detectó síntomas que requieren atención' }
-    : cardForIntent(intent, context);
+    : report && report.warnings.length
+      ? { type: 'warnings', items: report.warnings }
+      : cardForIntent(intent, context);
 
   const assistant = await chatRepo.insert({
     role: 'assistant',

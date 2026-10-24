@@ -1,12 +1,60 @@
 # MedVault
 
-Esqueleto navegable del MVP local-first. React Native + Expo + TypeScript.
+Expediente médico personal, local-first, con un asistente que explica tus datos sin diagnosticar. React Native 0.88 + Expo SDK 58 + TypeScript + SQLite. La IA corre en el teléfono (Gemma vía llama.cpp); la única conexión a internet es la descarga del modelo, bajo consentimiento.
 
-## Inicio
+Documentación: `docs/` (`product-spec`, `architecture`, `data-model`, `ai-spec`, `emergency-spec`, `progress`).
+
+## Requisitos
+
+- Node 22.13+ o 24.3+ y npm.
+- Para el build nativo Android: Android Studio (JDK incluido), SDK 36, NDK 27.1.12297006, CMake 3.22.1. Variables de usuario `JAVA_HOME` (…\Android Studio\jbr) y `ANDROID_HOME` (…\Android\Sdk).
+
+## Instalar
 
 ```bash
 npm install
-npx expo start
 ```
 
-La primera versión usa datos simulados. El siguiente paso es conectar persistencia SQLite, OCR local y el flujo de revisión.
+En Windows, el `postinstall` de `llama.rn` descarga binarios para Android e iOS; el paquete de iOS puede fallar o abortar. Si pasa, instala los binarios de Android a mano:
+
+```powershell
+# desde PowerShell (usa el tar de Windows)
+cd node_modules\llama.rn
+node -e "const fs=require('fs');const m=JSON.parse(fs.readFileSync('install/native-artifacts.json','utf8'));fs.writeFileSync('install/native-artifacts.full.json',JSON.stringify(m));fs.writeFileSync('install/native-artifacts.json',JSON.stringify({artifacts:m.artifacts.filter(a=>a.name==='android-jni-libs')}))"
+node install/download-native-artifacts.js
+node -e "const fs=require('fs');fs.copyFileSync('install/native-artifacts.full.json','install/native-artifacts.json');fs.unlinkSync('install/native-artifacts.full.json')"
+```
+
+## Ejecutar
+
+| Objetivo | Comando | Qué funciona |
+|---|---|---|
+| Web (rápido para UI) | `npx expo start --web` | Todo menos adjuntos nativos, cifrado y modelo local |
+| Expo Go en iPhone/Android | `npx expo start` y escanear el QR | Lo anterior + adjuntos y emergencias; sin modelo local ni cifrado |
+| Build nativo Android (emulador o teléfono) | `npx expo prebuild --platform android` y `npx expo run:android` | Todo: Gemma local, SQLCipher, PDF |
+| iOS nativo | `eas build -p ios` (requiere Apple Developer Program) | Todo |
+
+Las carpetas `android/` e `ios/` se generan con `expo prebuild` y no se versionan.
+
+## Probar
+
+```bash
+npm run typecheck   # TypeScript
+npm test            # jest: router de intenciones, capa de seguridad, normalizador de análisis
+```
+
+## Modelos de IA
+
+Se descargan desde Ajustes → Inteligencia artificial, solo tras aceptar el aviso de tamaño y origen:
+
+- Gemma 3 1B (0,8 GB): chat sobre el expediente, sin visión. Para teléfonos con poca RAM y para el emulador.
+- Gemma 4 E2B (3,1 GB + 0,56 GB de proyector): lee fotos de recetas y resultados. Recomendado 6 GB de RAM.
+
+Sin modelo descargado, el asistente usa el proveedor de reglas, que solo repite lo guardado en el expediente.
+
+## Principios de seguridad
+
+- No diagnostica, no receta, no cambia dosis ni suspende tratamientos; la capa de seguridad filtra esas frases aunque el modelo las produzca.
+- Frases de emergencia muestran una tarjeta; la app nunca llama sola.
+- Nada extraído por IA se guarda sin que la persona lo revise.
+- "Borrar datos locales" elimina base de datos, adjuntos y registros.

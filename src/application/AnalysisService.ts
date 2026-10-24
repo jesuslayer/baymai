@@ -6,6 +6,7 @@ import {
 import { getActiveProvider } from '@/src/infrastructure/ai/providerFactory';
 import { storePickedDocument, type PickedAsset } from '@/src/infrastructure/files/documentStore';
 import { isPdfRasterizationSupported, rasterizePdf } from '@/src/infrastructure/files/PdfRasterizer';
+import { checkVaultInteractions } from './InteractionChecker';
 
 export type AttachResult = { document: MedicalDocument; job: AnalysisJob };
 
@@ -111,6 +112,19 @@ export async function saveReview(jobId: string, selection: ReviewSelection): Pro
     intent: 'ANALYZE_DOCUMENT',
     card: document ? { type: 'analysis', jobId, documentName: document.name, status: 'SAVED' } : null,
   });
+  // Cross-check the whole vault now that it changed; warn about documented interactions.
+  if (selection.medications.length) {
+    const [meds, allergies] = await Promise.all([medicationsRepo.list(true), allergiesRepo.list()]);
+    const warnings = checkVaultInteractions(meds, allergies);
+    if (warnings.length) {
+      await chatRepo.insert({
+        role: 'assistant',
+        content: 'Revisé los medicamentos de tu expediente y hay advertencias documentadas que conviene comentar con tu médico o farmacéutico.',
+        intent: 'CHECK_CONTRAINDICATION',
+        card: { type: 'warnings', items: warnings },
+      });
+    }
+  }
   return count;
 }
 

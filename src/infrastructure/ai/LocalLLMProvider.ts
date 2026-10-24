@@ -89,7 +89,7 @@ export class LocalLLMProvider implements AIProvider {
     const { ctx } = await this.ensureContext();
     const hint = intentHint(input.intent);
     const messages: RNLlamaOAICompatibleMessage[] = [
-      { role: 'system', content: buildChatSystemPrompt(input.context.text) },
+      { role: 'system', content: buildChatSystemPrompt(input.context.text, input.warningsText) },
       ...input.history.slice(-HISTORY_TURNS * 2).map(t => ({ role: t.role, content: t.content })),
       { role: 'user', content: hint ? `${hint}\n\n${input.message}` : input.message },
     ];

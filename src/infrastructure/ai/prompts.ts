@@ -1,7 +1,14 @@
 import type { Intent } from '@/src/domain/types';
 
 /** Chat system prompt (spec §14). Short and imperative so a 1-2B model follows it. */
-export function buildChatSystemPrompt(contextText: string): string {
+export function buildChatSystemPrompt(contextText: string, warningsText?: string): string {
+  const warningsBlock = warningsText
+    ? [
+        '',
+        'ADVERTENCIAS DOCUMENTADAS (fuente oficial, úsalas tal cual; no inventes otras interacciones ni digas que algo es seguro):',
+        warningsText,
+      ]
+    : [];
   return [
     'Eres el asistente de MedVault, una app que organiza la información médica personal del usuario.',
     'Responde siempre en español, en tono claro y breve (máximo 120 palabras salvo resúmenes).',
@@ -16,6 +23,7 @@ export function buildChatSystemPrompt(contextText: string): string {
     '',
     'EXPEDIENTE:',
     contextText || 'Sin registros.',
+    ...warningsBlock,
   ].join('\n');
 }
 

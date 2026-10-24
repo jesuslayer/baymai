@@ -146,7 +146,19 @@ export type ChatCard =
   | { type: 'conditions'; items: MedicalCondition[] }
   | { type: 'lab_results'; items: LabResult[] }
   | { type: 'analysis'; jobId: string; documentName: string; status: AnalysisStatus }
-  | { type: 'note_saved'; noteId: string };
+  | { type: 'note_saved'; noteId: string }
+  | { type: 'warnings'; items: WarningItem[] };
+
+/** A documented interaction, allergy cross-reaction or precaution shown as a card. */
+export type WarningItem = {
+  id: string;
+  kind: 'interaction' | 'allergy' | 'precaution';
+  severity: 'alta' | 'media' | 'baja';
+  drugs: string[];
+  risk: string;
+  advice: string;
+  source: string;
+};
 
 export type ChatMessage = {
   id: string;
