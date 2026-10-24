@@ -80,6 +80,7 @@
 - Nombre verificado libre (tiendas, marcas, GitHub). Renombrado en 23 archivos: nombre visible, `app.baymai`, textos, docs, base de datos `baymai.db`, propiedades de firma `BAYMAI_UPLOAD_*`; las claves antiguas de AsyncStorage se conservan como origen de migración.
 - Keystore nueva `CN=BayMai` (fuera del repo). `dist/baymai-v0.2.0-arm64.apk` (129 MB) y `dist/baymai-v0.2.0.aab`: firma verificada, paquete `app.baymai`, sin datos personales ni IP local. SHA-256 en `dist/RELEASE-NOTES-v0.2.0.md`.
 - Repositorio privado `baymai` creado en la cuenta GitHub del usuario y `master` subido; pendiente transferirlo a la organización `baymai-app` cuando el usuario la cree.
+- Licencia cambiada de MIT a **PolyForm Noncommercial 1.0.0** (2026-10-24, decisión del usuario: nadie puede vender ni monetizar la app). Nadie había recibido el código bajo MIT, así que el cambio no deja derechos previos.
 
 ## Pendiente
 

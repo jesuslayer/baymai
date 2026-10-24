@@ -4,11 +4,11 @@ Expediente médico personal, local-first, con un asistente que explica tus datos
 
 > **Aviso importante.** BayMai es informativa. **No diagnostica, no receta, no cambia dosis ni suspende tratamientos, y no sustituye a un médico ni a un farmacéutico.** Las advertencias de medicamentos salen de una lista limitada basada en fichas técnicas (FDA/EMA/AEMPS) y la OMS; que no aparezca una advertencia no significa que una combinación sea segura. Ante una emergencia, llama a los servicios de emergencia de tu país. Esta es una versión de prueba: puede tener errores.
 
-Documentación: `docs/` (`product-spec`, `architecture`, `data-model`, `ai-spec`, `emergency-spec`, `progress`). Licencia MIT (`LICENSE`), atribuciones en `NOTICE.md`.
+Documentación: `docs/` (`product-spec`, `architecture`, `data-model`, `ai-spec`, `emergency-spec`, `progress`). Licencia **PolyForm Noncommercial 1.0.0** (`LICENSE`): uso, pruebas y modificaciones libres **sin fines comerciales**; no está permitido venderla ni monetizarla. Atribuciones en `NOTICE.md`.
 
 ## Probar la app (Android)
 
-1. Descarga el `app-release.apk` de la última [Release](../../releases) y comprueba el SHA-256 que aparece en sus notas.
+1. Descarga el `baymai-v0.2.0-arm64.apk` de la última [Release](../../releases) y comprueba el SHA-256 que aparece en sus notas.
 2. En el teléfono, permite instalar desde esa fuente cuando Android lo pida (es normal fuera de Google Play).
 3. Requisitos: Android 7+ con procesador de 64 bits. Para el modelo local: 3 GB de RAM (Gemma 3 1B, 0,8 GB de descarga) o 6 GB (Gemma 4 E2B, 3,7 GB, lee fotos de recetas). Sin modelo, el asistente usa solo reglas y tu expediente.
 4. En Ajustes puedes cargar datos de ejemplo para explorar sin escribir datos reales. Te recomendamos probar primero así.
@@ -35,7 +35,9 @@ BayMai is a local-first personal medical record for people without medical train
 
 **Important notice.** BayMai is informational. It does not diagnose, prescribe, change doses or stop treatments, and it does not replace a doctor or pharmacist. The medicine warnings come from a limited list based on product labels (FDA/EMA/AEMPS) and WHO guidance; the absence of a warning does not mean a combination is safe. In an emergency, call your local emergency number. This is a test version and may contain errors.
 
-**Try it (Android):** download `app-release.apk` from the latest Release, allow installs from that source when Android asks, and open the app. Requirements: 64-bit Android 7+; 3 GB of RAM for Gemma 3 1B (0.8 GB download) or 4-6 GB for Gemma 4 E2B (reads photos of prescriptions). Load sample data in Settings before entering anything real. Feedback goes through Issues; please do not paste real medical data.
+**License.** PolyForm Noncommercial 1.0.0 (`LICENSE`): you may use, test and modify BayMai for noncommercial purposes; selling it or using it commercially is not permitted.
+
+**Try it (Android):** download `baymai-v0.2.0-arm64.apk` from the latest Release, allow installs from that source when Android asks, and open the app. Requirements: 64-bit Android 7+; 3 GB of RAM for Gemma 3 1B (0.8 GB download) or 4-6 GB for Gemma 4 E2B (reads photos of prescriptions). Load sample data in Settings before entering anything real. Feedback goes through Issues; please do not paste real medical data.
 
 ## Requisitos
 

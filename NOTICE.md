@@ -1,6 +1,6 @@
 # Avisos y atribuciones
 
-BayMai se distribuye bajo licencia MIT (ver `LICENSE`).
+BayMai se distribuye bajo la licencia **PolyForm Noncommercial 1.0.0** (ver `LICENSE`): puedes usarla, probarla y modificarla con fines no comerciales; no puedes venderla, cobrar por ella ni usarla en un negocio. Las dependencias de terceros conservan sus propias licencias.
 
 ## Aviso de uso
 
