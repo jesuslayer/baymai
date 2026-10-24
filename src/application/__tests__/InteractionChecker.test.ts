@@ -58,6 +58,15 @@ describe('checkInteractions', () => {
   });
 });
 
+describe('English names', () => {
+  it('recognises English generic names and brands', () => {
+    const names = findDrugMentions('can I take ibuprofen or Tylenol with my blood pressure pill? maybe a beer').map(m => m.entry.name);
+    expect(names).toEqual(expect.arrayContaining(['Ibuprofeno', 'Paracetamol', 'Alcohol']));
+    const r = checkInteractions('can i take ibuprofen for a headache?', [med('Losartan')], []);
+    expect(r.warnings.some(w => w.id.startsWith('nsaid_arb'))).toBe(true);
+  });
+});
+
 describe('checkVaultInteractions', () => {
   it('finds pairs inside the vault', () => {
     const w = checkVaultInteractions([med('Warfarina'), med('Aspirina 100 mg')], []);

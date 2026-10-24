@@ -19,11 +19,12 @@ import { ChatMessageBubble, PartialBubble } from "@/src/components/ChatMessageBu
 import { EmergencyCard } from "@/src/components/EmergencyCard";
 import { colors, spacing } from "@/src/theme";
 import { useAssistant } from "@/src/hooks/useAssistant";
-import { WELCOME_MESSAGE } from "@/src/application/ConversationManager";
 import { attachDocument } from "@/src/application/AnalysisService";
+import { useT } from "@/src/i18n";
 
 export default function AssistantScreen() {
   const router = useRouter();
+  const { t } = useT();
   const { messages, partial, sending, loading, providerLabel, error, send, reload } = useAssistant();
   const [message, setMessage] = useState("");
   const [showEmergency, setShowEmergency] = useState(false);
@@ -58,7 +59,7 @@ export default function AssistantScreen() {
       await reload();
       router.push({ pathname: "/review", params: { jobId: job.id } });
     } catch (err: any) {
-      Alert.alert("No se pudo adjuntar", String(err?.message ?? err));
+      Alert.alert(t("assistant.attachFailed"), String(err?.message ?? err));
     }
   };
 
@@ -78,12 +79,12 @@ export default function AssistantScreen() {
       >
         <View style={styles.header}>
           <View>
-            <Text style={styles.kicker}>MEDVAULT / LOCAL-FIRST</Text>
-            <Text style={styles.title}>Tu salud, en contexto.</Text>
+            <Text style={styles.kicker}>{t("assistant.kicker")}</Text>
+            <Text style={styles.title}>{t("assistant.title")}</Text>
           </View>
           <View style={styles.privacy}>
             <View style={styles.dot} />
-            <Text style={styles.privacyText}>Privado</Text>
+            <Text style={styles.privacyText}>{t("common.private")}</Text>
             {!!providerLabel && <Text style={styles.providerText}>{providerLabel}</Text>}
           </View>
         </View>
@@ -94,23 +95,21 @@ export default function AssistantScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.message}>
-            <Text style={styles.messageLabel}>ASISTENTE</Text>
-            <Text style={styles.messageText}>{WELCOME_MESSAGE()}</Text>
+            <Text style={styles.messageLabel}>{t("assistant.assistant")}</Text>
+            <Text style={styles.messageText}>{t("assistant.welcome")}</Text>
           </View>
           {loading && <ActivityIndicator color={colors.accent} />}
           {messages.map((m) => (
             <ChatMessageBubble key={m.id} message={m} />
           ))}
           {sending && <PartialBubble text={partial ?? ""} />}
-          {error && <Text style={styles.error}>Algo falló: {error}</Text>}
+          {error && <Text style={styles.error}>{t("assistant.error", { message: error })}</Text>}
           {showEmergency ? (
-            <EmergencyCard reason="Solicitud manual de ayuda" />
+            <EmergencyCard reason={t("assistant.manualEmergency")} />
           ) : (
             <Pressable style={styles.emergency} onPress={() => setShowEmergency(true)}>
-              <Text style={styles.emergencyTitle}>¿Necesitas ayuda urgente?</Text>
-              <Text style={styles.emergencyBody}>
-                Llama a emergencias o a un contacto guardado. Requiere confirmación.
-              </Text>
+              <Text style={styles.emergencyTitle}>{t("assistant.urgentTitle")}</Text>
+              <Text style={styles.emergencyBody}>{t("assistant.urgentBody")}</Text>
             </Pressable>
           )}
         </ScrollView>
@@ -118,7 +117,7 @@ export default function AssistantScreen() {
           <TextInput
             value={message}
             onChangeText={setMessage}
-            placeholder="Escribe una consulta sobre tu expediente..."
+            placeholder={t("assistant.placeholder")}
             placeholderTextColor={colors.muted}
             style={styles.input}
             multiline
@@ -128,10 +127,10 @@ export default function AssistantScreen() {
           />
           <View style={styles.composerRow}>
             <Pressable onPress={pick}>
-              <Text style={styles.attach}>+ Adjuntar</Text>
+              <Text style={styles.attach}>{t("assistant.attach")}</Text>
             </Pressable>
             <Pressable onPress={submit} style={[styles.send, sending && styles.sendDisabled]}>
-              <Text style={styles.sendText}>{sending ? "Pensando…" : "Enviar"}</Text>
+              <Text style={styles.sendText}>{sending ? t("assistant.thinking") : t("assistant.send")}</Text>
             </Pressable>
           </View>
         </View>

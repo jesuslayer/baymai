@@ -23,6 +23,20 @@ Qué funciona y qué falta en esta versión:
 
 Abre un [Issue](../../issues/new/choose) con la plantilla "Feedback de prueba" o "Error". No pegues datos médicos reales: usa ejemplos inventados o los datos de ejemplo de la app.
 
+## Idiomas
+
+La app está en **español e inglés**. Usa el idioma del teléfono y se puede cambiar en Ajustes → Idioma. La detección de emergencias, las intenciones del asistente, la base de advertencias y los prompts de Gemma funcionan en ambos idiomas.
+
+---
+
+## English summary
+
+MedVault is a local-first personal medical record for people without medical training: what you take, what not to mix and what side effects to watch for, always with sources and a referral to your doctor or pharmacist. Everything runs on the phone (encrypted SQLite, Gemma via llama.cpp); the only internet access is the one-time model download, with your consent.
+
+**Important notice.** MedVault is informational. It does not diagnose, prescribe, change doses or stop treatments, and it does not replace a doctor or pharmacist. The medicine warnings come from a limited list based on product labels (FDA/EMA/AEMPS) and WHO guidance; the absence of a warning does not mean a combination is safe. In an emergency, call your local emergency number. This is a test version and may contain errors.
+
+**Try it (Android):** download `app-release.apk` from the latest Release, allow installs from that source when Android asks, and open the app. Requirements: 64-bit Android 7+; 3 GB of RAM for Gemma 3 1B (0.8 GB download) or 4-6 GB for Gemma 4 E2B (reads photos of prescriptions). Load sample data in Settings before entering anything real. Feedback goes through Issues; please do not paste real medical data.
+
 ## Requisitos
 
 - Node 22.13+ o 24.3+ y npm.

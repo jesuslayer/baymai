@@ -4,11 +4,12 @@ import { useFocusEffect } from "expo-router";
 import { Screen } from "@/src/components/Screen";
 import { BottomNav } from "@/src/components/BottomNav";
 import { colors, spacing } from "@/src/theme";
-import type { EmergencyContact } from "@/src/domain/types";
+import type { EmergencyContact, ProviderId } from "@/src/domain/types";
 import { emergencyRepo, settingsRepo } from "@/src/infrastructure/db/repositories";
 import { clearAllTables, getDatabaseInfo } from "@/src/infrastructure/db/database";
 import { loadDemoData } from "@/src/infrastructure/db/demoData";
 import { deleteAllStoredFiles } from "@/src/infrastructure/files/documentStore";
+import { sanitizePhone } from "@/src/utils/phone";
 import { ModelDownloadCard } from "@/src/components/ModelDownloadCard";
 import { MODEL_CATALOG, getActiveModelId, isModelReady, setActiveModelId } from "@/src/application/ModelManager";
 import {
@@ -16,10 +17,10 @@ import {
   isLocalProviderAvailable,
   setPreferredProviderId,
 } from "@/src/infrastructure/ai/providerFactory";
-import type { ProviderId } from "@/src/domain/types";
-import { sanitizePhone } from "@/src/utils/phone";
+import { applyLanguageSetting, getLanguageSetting, useT, type LanguageSetting } from "@/src/i18n";
 
 export default function SettingsScreen() {
+  const { t } = useT();
   const [number, setNumber] = useState("911");
   const [name, setName] = useState("");
   const [relationship, setRelationship] = useState("");
@@ -29,6 +30,7 @@ export default function SettingsScreen() {
   const [encrypted, setEncrypted] = useState(false);
   const [provider, setProvider] = useState<ProviderId>("mock");
   const [activeModel, setActiveModel] = useState<string | null>(null);
+  const [language, setLanguage] = useState<LanguageSetting>(getLanguageSetting());
   const localAvailable = isLocalProviderAvailable();
 
   const load = useCallback(async () => {
@@ -45,16 +47,30 @@ export default function SettingsScreen() {
     setEncrypted(getDatabaseInfo().encrypted);
     setProvider(preferred);
     setActiveModel(model);
+    setLanguage(getLanguageSetting());
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      load().catch((err) => console.warn("[MedVault] settings load failed", err));
+    }, [load]),
+  );
+
+  const chooseLanguage = async (next: LanguageSetting) => {
+    applyLanguageSetting(next);
+    setLanguage(next);
+    if (next === "auto") await settingsRepo.remove("language");
+    else await settingsRepo.set("language", next);
+  };
 
   const chooseProvider = async (id: ProviderId) => {
     if (id === "local") {
       if (!localAvailable) {
-        Alert.alert("No disponible", "El modelo local solo funciona en la aplicación instalada, no en Expo Go ni en web.");
+        Alert.alert(t("settings.localUnavailableTitle"), t("settings.localUnavailableBody"));
         return;
       }
       if (!MODEL_CATALOG.some((m) => isModelReady(m.id))) {
-        Alert.alert("Descarga un modelo", "Primero descarga uno de los modelos de abajo.");
+        Alert.alert(t("settings.downloadFirstTitle"), t("settings.downloadFirstBody"));
         return;
       }
     }
@@ -71,46 +87,40 @@ export default function SettingsScreen() {
     }
   };
 
-  useFocusEffect(
-    useCallback(() => {
-      load().catch((err) => console.warn("[MedVault] settings load failed", err));
-    }, [load]),
-  );
-
   const saveEmergency = async () => {
     const clean = sanitizePhone(number);
     if (!clean) {
-      Alert.alert("Falta el número", "Escribe el número local de emergencias.");
+      Alert.alert(t("settings.missingNumberTitle"), t("settings.missingNumberBody"));
       return;
     }
     await emergencyRepo.setNumber(clean);
     setNumber(clean);
-    Alert.alert("Configuración guardada", "El número de emergencias se guardó localmente.");
+    Alert.alert(t("settings.numberSavedTitle"), t("settings.numberSavedBody"));
   };
 
   const saveContact = async () => {
     const cleanPhone = sanitizePhone(phone);
     if (!name.trim() || !cleanPhone) {
-      Alert.alert("Faltan datos", "Indica al menos nombre y un teléfono válido.");
+      Alert.alert(t("settings.missingContactTitle"), t("settings.missingContactBody"));
       return;
     }
     await emergencyRepo.saveContact({
       name: name.trim(),
-      relationship: relationship.trim() || "Contacto",
+      relationship: relationship.trim() || t("settings.relationshipDefault"),
       phone: cleanPhone,
     });
     setName("");
     setRelationship("");
     setPhone("");
     await load();
-    Alert.alert("Contacto guardado", "El contacto se guardó solo en este dispositivo.");
+    Alert.alert(t("settings.contactSavedTitle"), t("settings.contactSavedBody"));
   };
 
   const removeContact = (contact: EmergencyContact) =>
-    Alert.alert("Quitar contacto", `¿Quitar a ${contact.name} de tus contactos de emergencia?`, [
-      { text: "Cancelar", style: "cancel" },
+    Alert.alert(t("settings.removeContactTitle"), t("settings.removeContactBody", { name: contact.name }), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Quitar",
+        text: t("settings.removeContact"),
         style: "destructive",
         onPress: async () => {
           await emergencyRepo.removeContact(contact.id);
@@ -122,65 +132,63 @@ export default function SettingsScreen() {
   const demo = async () => {
     await loadDemoData();
     await load();
-    Alert.alert("Datos de ejemplo cargados", "Puedes verlos en Expediente y borrarlos desde aquí.");
+    Alert.alert(t("settings.demoLoadedTitle"), t("settings.demoLoadedBody"));
   };
 
   const clear = () =>
-    Alert.alert("Borrar datos", "¿Eliminar todos los datos guardados localmente?", [
-      { text: "Cancelar", style: "cancel" },
+    Alert.alert(t("settings.clearTitle"), t("settings.clearConfirmBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Eliminar",
+        text: t("settings.clearAction"),
         style: "destructive",
         onPress: async () => {
           await clearAllTables();
           deleteAllStoredFiles();
           await load();
-          Alert.alert(
-            "Datos eliminados",
-            "El expediente, el historial del asistente, los contactos y los registros de emergencia se eliminaron de este dispositivo.",
-          );
+          Alert.alert(t("settings.clearedTitle"), t("settings.clearedBody"));
         },
       },
     ]);
 
+  const choice = (label: string, selected: boolean, onPress: () => void, disabled = false) => (
+    <Pressable
+      key={label}
+      style={[styles.choice, selected && styles.choiceActive, disabled && styles.choiceDisabled]}
+      onPress={onPress}
+    >
+      <Text style={[styles.choiceText, selected && styles.choiceTextActive]}>{label}</Text>
+    </Pressable>
+  );
+
   return (
     <View style={styles.root}>
       <Screen>
-        <Text style={styles.kicker}>CONFIGURACIÓN</Text>
-        <Text style={styles.title}>Privacidad y seguridad</Text>
+        <Text style={styles.kicker}>{t("settings.kicker")}</Text>
+        <Text style={styles.title}>{t("settings.title")}</Text>
         <View style={styles.item}>
-          <Text style={styles.itemTitle}>Almacenamiento local</Text>
+          <Text style={styles.itemTitle}>{t("settings.storageTitle")}</Text>
           <Text style={styles.body}>
-            Tus datos permanecen en el dispositivo en una base de datos SQLite
-            {encrypted ? " cifrada" : ""}. La nube estará desactivada hasta que la autorices.
+            {t("settings.storageBody", { encrypted: encrypted ? t("settings.encryptedSuffix") : "" })}
           </Text>
-          {!encrypted && (
-            <Text style={styles.hint}>
-              En esta versión de prueba la base no está cifrada. El cifrado se activa en la
-              aplicación instalada.
-            </Text>
-          )}
+          {!encrypted && <Text style={styles.hint}>{t("settings.notEncryptedHint")}</Text>}
         </View>
         <View style={styles.form}>
-          <Text style={styles.section}>Inteligencia artificial</Text>
-          <Text style={styles.body}>
-            Elige cómo responde el asistente. Todo ocurre en este dispositivo.
-          </Text>
+          <Text style={styles.section}>{t("settings.languageTitle")}</Text>
+          <Text style={styles.body}>{t("settings.languageBody")}</Text>
+          <View style={styles.choicesRow}>
+            {choice(t("settings.languageAuto"), language === "auto", () => void chooseLanguage("auto"))}
+            {choice(t("settings.languageEs"), language === "es", () => void chooseLanguage("es"))}
+            {choice(t("settings.languageEn"), language === "en", () => void chooseLanguage("en"))}
+          </View>
+        </View>
+        <View style={styles.form}>
+          <Text style={styles.section}>{t("settings.aiTitle")}</Text>
+          <Text style={styles.body}>{t("settings.aiBody")}</Text>
           <View style={styles.choices}>
-            <Pressable
-              style={[styles.choice, provider === "mock" && styles.choiceActive]}
-              onPress={() => chooseProvider("mock")}
-            >
-              <Text style={[styles.choiceText, provider === "mock" && styles.choiceTextActive]}>Reglas (sin modelo)</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.choice, provider === "local" && styles.choiceActive, !localAvailable && styles.choiceDisabled]}
-              onPress={() => chooseProvider("local")}
-            >
-              <Text style={[styles.choiceText, provider === "local" && styles.choiceTextActive]}>Modelo local (Gemma)</Text>
-            </Pressable>
+            {choice(t("settings.providerRules"), provider === "mock", () => void chooseProvider("mock"))}
+            {choice(t("settings.providerLocal"), provider === "local", () => void chooseProvider("local"), !localAvailable)}
             <View style={[styles.choice, styles.choiceDisabled]}>
-              <Text style={styles.choiceText}>Nube (próximamente, con consentimiento)</Text>
+              <Text style={styles.choiceText}>{t("settings.providerCloud")}</Text>
             </View>
           </View>
           {MODEL_CATALOG.map((spec) => (
@@ -188,36 +196,26 @@ export default function SettingsScreen() {
           ))}
         </View>
         <View style={styles.form}>
-          <Text style={styles.section}>Emergencias</Text>
-          <Text style={styles.label}>Número local de emergencias</Text>
-          <TextInput
-            value={number}
-            onChangeText={setNumber}
-            keyboardType="phone-pad"
-            style={styles.input}
-          />
+          <Text style={styles.section}>{t("settings.emergencyTitle")}</Text>
+          <Text style={styles.label}>{t("settings.emergencyNumber")}</Text>
+          <TextInput value={number} onChangeText={setNumber} keyboardType="phone-pad" style={styles.input} />
           <Pressable style={styles.outlineButton} onPress={saveEmergency}>
-            <Text style={styles.outlineText}>Guardar número</Text>
+            <Text style={styles.outlineText}>{t("settings.saveNumber")}</Text>
           </Pressable>
-          <Text style={styles.label}>Nombre del contacto</Text>
+          <Text style={styles.label}>{t("settings.contactName")}</Text>
           <TextInput value={name} onChangeText={setName} style={styles.input} />
-          <Text style={styles.label}>Relación</Text>
+          <Text style={styles.label}>{t("settings.relationship")}</Text>
           <TextInput
             value={relationship}
             onChangeText={setRelationship}
-            placeholder="Ej. Familiar"
+            placeholder={t("settings.relationshipPlaceholder")}
             placeholderTextColor={colors.muted}
             style={styles.input}
           />
-          <Text style={styles.label}>Teléfono</Text>
-          <TextInput
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-            style={styles.input}
-          />
+          <Text style={styles.label}>{t("settings.phone")}</Text>
+          <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" style={styles.input} />
           <Pressable style={styles.primary} onPress={saveContact}>
-            <Text style={styles.primaryText}>Guardar contacto</Text>
+            <Text style={styles.primaryText}>{t("settings.saveContact")}</Text>
           </Pressable>
           {contacts.map((contact) => (
             <Pressable style={styles.contact} key={contact.id} onLongPress={() => removeContact(contact)}>
@@ -225,23 +223,19 @@ export default function SettingsScreen() {
               <Text style={styles.body}>
                 {contact.relationship} / {contact.phone}
               </Text>
-              <Text style={styles.hint}>Mantén presionado para quitar</Text>
+              <Text style={styles.hint}>{t("settings.longPressToRemove")}</Text>
             </Pressable>
           ))}
         </View>
         {!demoLoaded && (
           <Pressable style={styles.item} onPress={demo}>
-            <Text style={styles.itemTitle}>Cargar datos de ejemplo</Text>
-            <Text style={styles.body}>
-              Añade medicamentos, alergias y laboratorios ficticios para explorar la app.
-            </Text>
+            <Text style={styles.itemTitle}>{t("settings.demoTitle")}</Text>
+            <Text style={styles.body}>{t("settings.demoBody")}</Text>
           </Pressable>
         )}
         <Pressable style={styles.item} onPress={clear}>
-          <Text style={styles.itemTitle}>Borrar datos locales</Text>
-          <Text style={styles.body}>
-            Eliminar el expediente, adjuntos, contactos e historial de este dispositivo.
-          </Text>
+          <Text style={styles.itemTitle}>{t("settings.clearTitle")}</Text>
+          <Text style={styles.body}>{t("settings.clearBody")}</Text>
         </Pressable>
       </Screen>
       <BottomNav />
@@ -266,6 +260,7 @@ const styles = StyleSheet.create({
   outlineButton: { alignSelf: "flex-start", paddingVertical: 8 },
   outlineText: { color: colors.accent, fontWeight: "700" },
   choices: { gap: 8, marginBottom: 4 },
+  choicesRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   choice: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 12, backgroundColor: colors.paper },
   choiceActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   choiceDisabled: { opacity: 0.5 },

@@ -5,7 +5,7 @@ import { ANALYSIS_SCHEMA, extractJsonObject, normalizeAnalysisResult } from '@/s
 import { modelFilePath, resolveModelToLoad, type ModelSpec } from '@/src/application/ModelManager';
 import type { AIProvider, AnalyzeInput, ChatInput, ProviderCapabilities } from './AIProvider';
 import { buildChatSystemPrompt, extractionPrompt, extractionSystemPrompt, intentHint } from './prompts';
-import { t } from '@/src/i18n';
+import { t, type TKey } from '@/src/i18n';
 
 type LlamaModule = typeof import('llama.rn');
 
@@ -60,7 +60,7 @@ export class LocalLLMProvider implements AIProvider {
   private multimodalReady = false;
 
   get label(): string {
-    return this.spec ? t('models.providerLabelLocal', { model: this.spec.label.split(' (')[0] }) : t('models.providerLabelLocalGeneric');
+    return this.spec ? t('models.providerLabelLocal', { model: t(`models.catalog.${this.spec.id}.label` as TKey).split(' (')[0] }) : t('models.providerLabelLocalGeneric');
   }
 
   capabilities(): ProviderCapabilities {

@@ -66,6 +66,12 @@
 - Correcciones salidas de la prueba: alternancia estricta usuario/asistente que exige la plantilla de Gemma (`normalizeHistory`), respaldo automático al proveedor de reglas si el modelo local falla, saltos de línea y Markdown en las respuestas, exención para frases que repiten lo registrado.
 - 49 pruebas unitarias en verde.
 
+### 2026-10-24 · Sesión 7 (visión, inglés, preparación de publicación)
+- **Gemma 4 E2B compacto (Q3_K_S, 3,0 GB) leyendo una foto de receta en el emulador**: confianza 95 %, paciente y médico, 2 medicamentos y el texto completo; 121 s en CPU x86 (5,5 s carga del proyector, 47 s imagen de 221 tokens, 73 s JSON). Tras guardar, el chat avisó "Amoxicilina + alergia a penicilina" (riesgo alto) e "Ibuprofeno + Losartán" (precaución). Nuevo catálogo con la variante compacta para teléfonos de 4 GB.
+- Correcciones salidas de la prueba: el normalizador descarta nombres "null"/"ninguna"; el prompt exige listas vacías cuando no hay datos y separa dosis/frecuencia/duración; borrar el modelo activo limpia la selección.
+- **Bilingüe español/inglés**: módulo `src/i18n` con diccionarios tipados, idioma del teléfono + selector en Ajustes, todas las pantallas, el asistente, la capa de seguridad, el router, la base de advertencias (textos en inglés en `drugKnowledge.en.ts` y 56 entradas con nombres en inglés) y los prompts. Verificado en el emulador: cambio instantáneo de idioma; Gemma respondía en español por el historial → prompt reforzado. 53 pruebas.
+- Publicación preparada: historial git anónimo (filter-branch), LICENSE MIT, NOTICE, README con aviso y guía de prueba, plantillas de Issues, icono provisional, keystore propia fuera del repo (`C:\Users\<usuario>\.medvault\`) con plugin de firma, primer `app-release.apk`/`.aab` ARM64 firmados. El escaneo detectó la IP local (`react_native_dev_server_ip`) y rutas de la caché de Gradle en las librerías nativas → recompilar con `-PreactNativeDevServerIp=127.0.0.1` y `GRADLE_USER_HOME` sin el nombre de usuario.
+
 ## Pendiente
 
 - Probar Gemma 4 E2B con visión (3,7 GB) en el emulador o, mejor, en un teléfono ARM real.

@@ -1,11 +1,9 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Screen } from "@/src/components/Screen";
 import { BottomNav } from "@/src/components/BottomNav";
 import { colors, spacing } from "@/src/theme";
-import { Pressable } from "react-native";
-import { useRouter } from "expo-router";
 import type {
   Allergy,
   AnalysisJob,
@@ -22,6 +20,7 @@ import {
   labResultsRepo,
   medicationsRepo,
 } from "@/src/infrastructure/db/repositories";
+import { useT } from "@/src/i18n";
 
 type VaultData = {
   medications: Medication[];
@@ -32,20 +31,9 @@ type VaultData = {
   jobs: Record<string, AnalysisJob>;
 };
 
-const STATUS_LABEL: Record<AnalysisJob["status"], string> = {
-  DRAFT: "Sin analizar",
-  WAITING_CONSENT: "Esperando confirmación",
-  PROCESSING_LOCAL: "Analizando",
-  PROCESSING_CLOUD: "Analizando",
-  NEEDS_REVIEW: "Pendiente de revisión",
-  COMPLETED: "Analizado",
-  FAILED: "No se pudo leer",
-  SAVED: "Guardado",
-  DISCARDED: "Descartado",
-};
-
 export default function VaultScreen() {
   const router = useRouter();
+  const { t } = useT();
   const [data, setData] = useState<VaultData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -83,25 +71,20 @@ export default function VaultScreen() {
   return (
     <View style={styles.root}>
       <Screen>
-        <Text style={styles.kicker}>EXPEDIENTE</Text>
-        <Text style={styles.title}>Tu información médica</Text>
-        <Text style={styles.body}>
-          Datos confirmados y guardados localmente en este dispositivo.
-        </Text>
+        <Text style={styles.kicker}>{t("vault.kicker")}</Text>
+        <Text style={styles.title}>{t("vault.title")}</Text>
+        <Text style={styles.body}>{t("vault.body")}</Text>
         {!data && !error && <ActivityIndicator color={colors.accent} />}
-        {error && <Text style={styles.error}>No se pudo abrir el expediente: {error}</Text>}
+        {error && <Text style={styles.error}>{t("vault.openError", { message: error })}</Text>}
         {isEmpty && (
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>Todavía no hay datos</Text>
-            <Text style={styles.body}>
-              Adjunta un documento desde el Asistente o carga datos de ejemplo
-              en Ajustes.
-            </Text>
+            <Text style={styles.emptyTitle}>{t("vault.emptyTitle")}</Text>
+            <Text style={styles.body}>{t("vault.emptyBody")}</Text>
           </View>
         )}
         {data && data.medications.length > 0 && (
           <>
-            <Text style={styles.section}>Medicamentos</Text>
+            <Text style={styles.section}>{t("vault.medications")}</Text>
             {data.medications.map((item) => (
               <View style={styles.row} key={item.id}>
                 <View style={styles.rowText}>
@@ -111,7 +94,7 @@ export default function VaultScreen() {
                   </Text>
                 </View>
                 <Text style={item.active ? styles.active : styles.inactive}>
-                  {item.active ? "ACTIVO" : "INACTIVO"}
+                  {item.active ? t("vault.active") : t("vault.inactive")}
                 </Text>
               </View>
             ))}
@@ -119,12 +102,12 @@ export default function VaultScreen() {
         )}
         {data && data.allergies.length > 0 && (
           <>
-            <Text style={styles.section}>Alergias</Text>
+            <Text style={styles.section}>{t("vault.allergies")}</Text>
             {data.allergies.map((item) => (
               <View style={styles.record} key={item.id}>
                 <Text style={styles.value}>{item.substance}</Text>
                 <Text style={styles.meta}>
-                  {[item.reaction, item.severity].filter(Boolean).join(" · ") || "Sin detalles"}
+                  {[item.reaction, item.severity].filter(Boolean).join(" · ") || t("vault.noDetails")}
                 </Text>
               </View>
             ))}
@@ -132,14 +115,14 @@ export default function VaultScreen() {
         )}
         {data && data.conditions.length > 0 && (
           <>
-            <Text style={styles.section}>Condiciones</Text>
+            <Text style={styles.section}>{t("vault.conditions")}</Text>
             {data.conditions.map((item) => (
               <View style={styles.record} key={item.id}>
                 <Text style={styles.value}>{item.name}</Text>
                 <Text style={styles.meta}>
-                  {[item.status, item.diagnosedAt && `Desde ${item.diagnosedAt}`]
+                  {[item.status, item.diagnosedAt && t("vault.since", { date: item.diagnosedAt })]
                     .filter(Boolean)
-                    .join(" · ") || "Registrada por el usuario"}
+                    .join(" · ") || t("vault.registeredByUser")}
                 </Text>
               </View>
             ))}
@@ -147,16 +130,16 @@ export default function VaultScreen() {
         )}
         {data && data.labs.length > 0 && (
           <>
-            <Text style={styles.section}>Laboratorios</Text>
+            <Text style={styles.section}>{t("vault.labs")}</Text>
             {data.labs.map((item) => (
               <View style={styles.record} key={item.id}>
-                <Text style={styles.label}>{item.takenAt ?? "Sin fecha"}</Text>
+                <Text style={styles.label}>{item.takenAt ?? t("vault.noDate")}</Text>
                 <Text style={styles.value}>
                   {item.test}
                   {item.value ? `: ${item.value}${item.unit ? ` ${item.unit}` : ""}` : ""}
                 </Text>
                 {item.referenceRange && (
-                  <Text style={styles.meta}>Referencia {item.referenceRange}</Text>
+                  <Text style={styles.meta}>{t("vault.reference", { range: item.referenceRange })}</Text>
                 )}
               </View>
             ))}
@@ -164,10 +147,10 @@ export default function VaultScreen() {
         )}
         {data && data.documents.length > 0 && (
           <>
-            <Text style={styles.section}>Documentos</Text>
+            <Text style={styles.section}>{t("vault.documents")}</Text>
             {data.documents.map((doc) => {
               const job = data.jobs[doc.id];
-              const status = job ? STATUS_LABEL[job.status] : "Sin analizar";
+              const status = job ? t(`vault.status.${job.status}`) : t("vault.status.DRAFT");
               const open = job && ["DRAFT", "WAITING_CONSENT", "NEEDS_REVIEW", "FAILED"].includes(job.status);
               return (
                 <Pressable

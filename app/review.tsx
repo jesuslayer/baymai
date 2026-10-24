@@ -17,6 +17,7 @@ import type { AnalysisJob, AnalysisResult, MedicalDocument } from "@/src/domain/
 import { analysisRepo, documentsRepo } from "@/src/infrastructure/db/repositories";
 import { discardAnalysis, runAnalysis, saveReview } from "@/src/application/AnalysisService";
 import { getActiveProvider } from "@/src/infrastructure/ai/providerFactory";
+import { useT } from "@/src/i18n";
 
 type Editable<T> = T & { keep: boolean; key: string };
 
@@ -28,6 +29,7 @@ function withKeys<T>(items: T[], prefix: string): Editable<T>[] {
 
 export default function ReviewScreen() {
   const router = useRouter();
+  const { t } = useT();
   const { jobId } = useLocalSearchParams<{ jobId?: string }>();
   const [job, setJob] = useState<AnalysisJob | null>(null);
   const [document, setDocument] = useState<MedicalDocument | null>(null);
@@ -93,9 +95,9 @@ export default function ReviewScreen() {
         labDate: labDate.trim() || null,
       });
       Alert.alert(
-        "Guardado",
-        count ? `${count} registro${count > 1 ? "s" : ""} confirmado${count > 1 ? "s" : ""} y guardado${count > 1 ? "s" : ""} localmente.` : "No se guardó ningún registro.",
-        [{ text: "Ver expediente", onPress: () => router.replace("/vault") }],
+        t("review.savedAlertTitle"),
+        count ? t("review.savedAlertBody", { count }) : t("review.savedAlertNone"),
+        [{ text: t("review.viewVault"), onPress: () => router.replace("/vault") }],
       );
       if (typeof window !== "undefined" && !("ReactNativeWebView" in window)) router.replace("/vault");
     } finally {
@@ -116,9 +118,9 @@ export default function ReviewScreen() {
   if (notFound) {
     return (
       <Screen>
-        <Text style={styles.title}>Documento no encontrado</Text>
+        <Text style={styles.title}>{t("review.notFound")}</Text>
         <Pressable style={styles.secondary} onPress={() => router.back()}>
-          <Text style={styles.secondaryText}>Volver</Text>
+          <Text style={styles.secondaryText}>{t("common.back")}</Text>
         </Pressable>
       </Screen>
     );
@@ -133,12 +135,12 @@ export default function ReviewScreen() {
 
   const header = (
     <View style={styles.source}>
-      <Text style={styles.sourceLabel}>DOCUMENTO ADJUNTO</Text>
+      <Text style={styles.sourceLabel}>{t("review.attachedDoc")}</Text>
       <Text style={styles.sourceName}>{document.name}</Text>
       <Text style={styles.confidence}>
         {document.kind.toUpperCase()}
         {document.size ? ` · ${(document.size / 1024).toFixed(0)} KB` : ""}
-        {job.result ? ` · Confianza estimada ${(job.result.confidence * 100).toFixed(0)}%` : ""}
+        {job.result ? ` · ${t("review.confidence", { percent: (job.result.confidence * 100).toFixed(0) })}` : ""}
       </Text>
       {document.kind === "image" && <Image source={{ uri: document.uri }} style={styles.preview} resizeMode="contain" />}
     </View>
@@ -148,25 +150,22 @@ export default function ReviewScreen() {
   if (job.status === "DRAFT" || job.status === "WAITING_CONSENT" || running) {
     return (
       <Screen>
-        <Text style={styles.kicker}>ANÁLISIS · CONSENTIMIENTO</Text>
-        <Text style={styles.title}>¿Analizar este documento?</Text>
+        <Text style={styles.kicker}>{t("review.consentKicker")}</Text>
+        <Text style={styles.title}>{t("review.consentTitle")}</Text>
         {header}
-        <Text style={styles.body}>
-          El análisis se hace en este dispositivo con el proveedor "{providerLabel}". Nada se envía a
-          internet. Después podrás revisar, editar o descartar cada dato antes de guardarlo.
-        </Text>
+        <Text style={styles.body}>{t("review.consentBody", { provider: providerLabel })}</Text>
         {running ? (
           <View style={styles.running}>
             <ActivityIndicator color={colors.accent} />
-            <Text style={styles.body}>Leyendo el documento… puede tardar un momento.</Text>
+            <Text style={styles.body}>{t("review.running")}</Text>
           </View>
         ) : (
           <>
             <Pressable style={styles.primary} onPress={consentAndRun}>
-              <Text style={styles.primaryText}>Analizar localmente</Text>
+              <Text style={styles.primaryText}>{t("review.analyze")}</Text>
             </Pressable>
             <Pressable style={styles.secondary} onPress={discard}>
-              <Text style={styles.secondaryText}>Descartar</Text>
+              <Text style={styles.secondaryText}>{t("common.discard")}</Text>
             </Pressable>
           </>
         )}
@@ -178,15 +177,15 @@ export default function ReviewScreen() {
   if (job.status === "FAILED" || job.status === "PROCESSING_LOCAL") {
     return (
       <Screen>
-        <Text style={styles.kicker}>ANÁLISIS · SIN RESULTADO</Text>
-        <Text style={styles.title}>No pude leer el documento</Text>
+        <Text style={styles.kicker}>{t("review.failedKicker")}</Text>
+        <Text style={styles.title}>{t("review.failedTitle")}</Text>
         {header}
-        <Text style={styles.body}>{job.error ?? "El análisis se interrumpió."}</Text>
+        <Text style={styles.body}>{job.error ?? t("review.interrupted")}</Text>
         <Pressable style={styles.primary} onPress={consentAndRun}>
-          <Text style={styles.primaryText}>Intentar de nuevo</Text>
+          <Text style={styles.primaryText}>{t("review.retry")}</Text>
         </Pressable>
         <Pressable style={styles.secondary} onPress={discard}>
-          <Text style={styles.secondaryText}>Descartar</Text>
+          <Text style={styles.secondaryText}>{t("common.discard")}</Text>
         </Pressable>
       </Screen>
     );
@@ -196,11 +195,13 @@ export default function ReviewScreen() {
   if (job.status === "SAVED" || job.status === "DISCARDED") {
     return (
       <Screen>
-        <Text style={styles.kicker}>ANÁLISIS · {job.status === "SAVED" ? "GUARDADO" : "DESCARTADO"}</Text>
-        <Text style={styles.title}>{job.status === "SAVED" ? "Datos guardados" : "Análisis descartado"}</Text>
+        <Text style={styles.kicker}>
+          {t("review.reviewKicker").split(" · ")[0]} · {job.status === "SAVED" ? t("review.closedSaved") : t("review.closedDiscarded")}
+        </Text>
+        <Text style={styles.title}>{job.status === "SAVED" ? t("review.savedTitle") : t("review.discardedTitle")}</Text>
         {header}
         <Pressable style={styles.secondary} onPress={() => router.back()}>
-          <Text style={styles.secondaryText}>Volver</Text>
+          <Text style={styles.secondaryText}>{t("common.back")}</Text>
         </Pressable>
       </Screen>
     );
@@ -208,14 +209,12 @@ export default function ReviewScreen() {
 
   // --- Review step (NEEDS_REVIEW) ---
   const result = job.result!;
+  const confidenceLabel = (c: number) => `${c < LOW_CONFIDENCE ? t("review.check") : ""}${(c * 100).toFixed(0)}%`;
   return (
     <Screen>
-      <Text style={styles.kicker}>ANÁLISIS · REVISIÓN</Text>
-      <Text style={styles.title}>Confirma la información</Text>
-      <Text style={styles.body}>
-        La extracción es una sugerencia. Revisa cada campo, apaga lo que no corresponda y edita lo que
-        haga falta antes de guardar.
-      </Text>
+      <Text style={styles.kicker}>{t("review.reviewKicker")}</Text>
+      <Text style={styles.title}>{t("review.reviewTitle")}</Text>
+      <Text style={styles.body}>{t("review.reviewBody")}</Text>
       {header}
       {result.warnings.length > 0 && (
         <View style={styles.warnings}>
@@ -228,89 +227,91 @@ export default function ReviewScreen() {
       )}
       {(result.patient || result.doctor || result.institution || result.date) && (
         <Text style={styles.meta}>
-          {[result.patient && `Paciente: ${result.patient}`, result.doctor && `Médico: ${result.doctor}`, result.institution, result.date]
+          {[
+            result.patient && t("review.patient", { name: result.patient }),
+            result.doctor && t("review.doctor", { name: result.doctor }),
+            result.institution,
+            result.date,
+          ]
             .filter(Boolean)
             .join(" · ")}
         </Text>
       )}
 
-      {meds.length > 0 && <Text style={styles.section}>Medicamentos ({meds.length})</Text>}
+      {meds.length > 0 && <Text style={styles.section}>{t("review.medications", { count: meds.length })}</Text>}
       {meds.map((m, i) => (
         <View style={[styles.item, !m.keep && styles.itemOff]} key={m.key}>
           <View style={styles.itemHeader}>
-            <Text style={[styles.itemConfidence, m.confidence < LOW_CONFIDENCE && styles.lowConfidence]}>
-              {m.confidence < LOW_CONFIDENCE ? "Revisar · " : ""}
-              {(m.confidence * 100).toFixed(0)}%
-            </Text>
+            <Text style={[styles.itemConfidence, m.confidence < LOW_CONFIDENCE && styles.lowConfidence]}>{confidenceLabel(m.confidence)}</Text>
             <Switch value={m.keep} onValueChange={(v) => setMeds(update(meds, i, { keep: v }))} trackColor={{ true: colors.accent }} />
           </View>
-          <Field label="Medicamento" value={m.name} onChange={(v) => setMeds(update(meds, i, { name: v }))} />
-          <Field label="Dosis" value={m.dose ?? ""} onChange={(v) => setMeds(update(meds, i, { dose: v || null }))} />
-          <Field label="Frecuencia" value={m.frequency ?? ""} onChange={(v) => setMeds(update(meds, i, { frequency: v || null }))} />
-          <Field label="Duración" value={m.duration ?? ""} onChange={(v) => setMeds(update(meds, i, { duration: v || null }))} />
-          <Field label="Vía" value={m.route ?? ""} onChange={(v) => setMeds(update(meds, i, { route: v || null }))} />
+          <Field label={t("review.fieldMedication")} value={m.name} onChange={(v) => setMeds(update(meds, i, { name: v }))} />
+          <Field label={t("review.fieldDose")} value={m.dose ?? ""} onChange={(v) => setMeds(update(meds, i, { dose: v || null }))} />
+          <Field label={t("review.fieldFrequency")} value={m.frequency ?? ""} onChange={(v) => setMeds(update(meds, i, { frequency: v || null }))} />
+          <Field label={t("review.fieldDuration")} value={m.duration ?? ""} onChange={(v) => setMeds(update(meds, i, { duration: v || null }))} />
+          <Field label={t("review.fieldRoute")} value={m.route ?? ""} onChange={(v) => setMeds(update(meds, i, { route: v || null }))} />
         </View>
       ))}
 
-      {allergies.length > 0 && <Text style={styles.section}>Alergias ({allergies.length})</Text>}
+      {allergies.length > 0 && <Text style={styles.section}>{t("review.allergies", { count: allergies.length })}</Text>}
       {allergies.map((a, i) => (
         <View style={[styles.item, !a.keep && styles.itemOff]} key={a.key}>
           <View style={styles.itemHeader}>
-            <Text style={[styles.itemConfidence, a.confidence < LOW_CONFIDENCE && styles.lowConfidence]}>{(a.confidence * 100).toFixed(0)}%</Text>
+            <Text style={[styles.itemConfidence, a.confidence < LOW_CONFIDENCE && styles.lowConfidence]}>{confidenceLabel(a.confidence)}</Text>
             <Switch value={a.keep} onValueChange={(v) => setAllergies(update(allergies, i, { keep: v }))} trackColor={{ true: colors.accent }} />
           </View>
-          <Field label="Sustancia" value={a.substance} onChange={(v) => setAllergies(update(allergies, i, { substance: v }))} />
-          <Field label="Reacción" value={a.reaction ?? ""} onChange={(v) => setAllergies(update(allergies, i, { reaction: v || null }))} />
+          <Field label={t("review.fieldSubstance")} value={a.substance} onChange={(v) => setAllergies(update(allergies, i, { substance: v }))} />
+          <Field label={t("review.fieldReaction")} value={a.reaction ?? ""} onChange={(v) => setAllergies(update(allergies, i, { reaction: v || null }))} />
         </View>
       ))}
 
-      {conditions.length > 0 && <Text style={styles.section}>Condiciones ({conditions.length})</Text>}
+      {conditions.length > 0 && <Text style={styles.section}>{t("review.conditions", { count: conditions.length })}</Text>}
       {conditions.map((c, i) => (
         <View style={[styles.item, !c.keep && styles.itemOff]} key={c.key}>
           <View style={styles.itemHeader}>
-            <Text style={[styles.itemConfidence, c.confidence < LOW_CONFIDENCE && styles.lowConfidence]}>{(c.confidence * 100).toFixed(0)}%</Text>
+            <Text style={[styles.itemConfidence, c.confidence < LOW_CONFIDENCE && styles.lowConfidence]}>{confidenceLabel(c.confidence)}</Text>
             <Switch value={c.keep} onValueChange={(v) => setConditions(update(conditions, i, { keep: v }))} trackColor={{ true: colors.accent }} />
           </View>
-          <Field label="Condición" value={c.name} onChange={(v) => setConditions(update(conditions, i, { name: v }))} />
-          <Field label="Estado" value={c.status ?? ""} onChange={(v) => setConditions(update(conditions, i, { status: v || null }))} />
+          <Field label={t("review.fieldCondition")} value={c.name} onChange={(v) => setConditions(update(conditions, i, { name: v }))} />
+          <Field label={t("review.fieldStatus")} value={c.status ?? ""} onChange={(v) => setConditions(update(conditions, i, { status: v || null }))} />
         </View>
       ))}
 
       {labs.length > 0 && (
         <>
-          <Text style={styles.section}>Laboratorios ({labs.length})</Text>
-          <Field label="Fecha de la toma (AAAA-MM-DD)" value={labDate} onChange={setLabDate} />
+          <Text style={styles.section}>{t("review.labs", { count: labs.length })}</Text>
+          <Field label={t("review.labDate")} value={labDate} onChange={setLabDate} />
         </>
       )}
       {labs.map((l, i) => (
         <View style={[styles.item, !l.keep && styles.itemOff]} key={l.key}>
           <View style={styles.itemHeader}>
-            <Text style={[styles.itemConfidence, l.confidence < LOW_CONFIDENCE && styles.lowConfidence]}>{(l.confidence * 100).toFixed(0)}%</Text>
+            <Text style={[styles.itemConfidence, l.confidence < LOW_CONFIDENCE && styles.lowConfidence]}>{confidenceLabel(l.confidence)}</Text>
             <Switch value={l.keep} onValueChange={(v) => setLabs(update(labs, i, { keep: v }))} trackColor={{ true: colors.accent }} />
           </View>
-          <Field label="Prueba" value={l.test} onChange={(v) => setLabs(update(labs, i, { test: v }))} />
-          <Field label="Valor" value={l.value ?? ""} onChange={(v) => setLabs(update(labs, i, { value: v || null }))} />
-          <Field label="Unidad" value={l.unit ?? ""} onChange={(v) => setLabs(update(labs, i, { unit: v || null }))} />
-          <Field label="Rango de referencia" value={l.reference_range ?? ""} onChange={(v) => setLabs(update(labs, i, { reference_range: v || null }))} />
+          <Field label={t("review.fieldTest")} value={l.test} onChange={(v) => setLabs(update(labs, i, { test: v }))} />
+          <Field label={t("review.fieldValue")} value={l.value ?? ""} onChange={(v) => setLabs(update(labs, i, { value: v || null }))} />
+          <Field label={t("review.fieldUnit")} value={l.unit ?? ""} onChange={(v) => setLabs(update(labs, i, { unit: v || null }))} />
+          <Field label={t("review.fieldRange")} value={l.reference_range ?? ""} onChange={(v) => setLabs(update(labs, i, { reference_range: v || null }))} />
         </View>
       ))}
 
       {!meds.length && !allergies.length && !conditions.length && !labs.length && (
-        <Text style={styles.body}>No encontré datos estructurados en este documento. Puedes descartarlo o intentar con otra foto.</Text>
+        <Text style={styles.body}>{t("review.nothingFound")}</Text>
       )}
 
       {result.raw_text ? (
         <View style={styles.raw}>
-          <Text style={styles.sourceLabel}>TEXTO LEÍDO</Text>
+          <Text style={styles.sourceLabel}>{t("review.rawText")}</Text>
           <Text style={styles.rawText}>{result.raw_text}</Text>
         </View>
       ) : null}
 
       <Pressable style={[styles.primary, (saving || !totalKept) && styles.disabled]} onPress={save} disabled={saving || !totalKept}>
-        <Text style={styles.primaryText}>{saving ? "Guardando…" : `Confirmar y guardar (${totalKept})`}</Text>
+        <Text style={styles.primaryText}>{saving ? t("review.saving") : t("review.saveButton", { count: totalKept })}</Text>
       </Pressable>
       <Pressable style={styles.secondary} onPress={discard}>
-        <Text style={styles.secondaryText}>Descartar análisis</Text>
+        <Text style={styles.secondaryText}>{t("review.discardAnalysis")}</Text>
       </Pressable>
     </Screen>
   );

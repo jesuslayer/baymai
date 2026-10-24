@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, spacing } from "@/src/theme";
 import { emergencyRepo } from "@/src/infrastructure/db/repositories";
 import { openDialer, sanitizePhone } from "@/src/utils/phone";
+import { useT } from "@/src/i18n";
 
 type Props = { reason: string; compact?: boolean };
 
@@ -12,62 +13,59 @@ type Props = { reason: string; compact?: boolean };
  */
 export function EmergencyCard({ reason, compact }: Props) {
   const [dismissed, setDismissed] = useState(false);
+  const { t } = useT();
 
   const call = async (number: string, action: "dialer" | "contact") => {
     const clean = sanitizePhone(number);
     if (!clean) {
-      Alert.alert("Número no configurado", "Configura un número válido en Ajustes.");
+      Alert.alert(t("emergency.noNumberTitle"), t("emergency.noNumberBody"));
       return;
     }
     await emergencyRepo.addEvent(action, clean);
-    if (!(await openDialer(clean)))
-      Alert.alert("Marcador no disponible", "Este dispositivo no puede abrir el marcador telefónico.");
+    if (!(await openDialer(clean))) Alert.alert(t("emergency.noDialerTitle"), t("emergency.noDialerBody"));
   };
 
   const confirm = (title: string, number: string, action: "dialer" | "contact") =>
-    Alert.alert(title, `¿Abrir el marcador con el número ${number}?`, [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Llamar", onPress: () => call(number, action) },
+    Alert.alert(title, t("emergency.confirmBody", { number }), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("emergency.confirmCall"), onPress: () => call(number, action) },
     ]);
 
   const callEmergency = async () => {
     const number = await emergencyRepo.getNumber();
-    confirm("Llamar a emergencias", number, "dialer");
+    confirm(t("emergency.confirmEmergencyTitle"), number, "dialer");
   };
 
   const callContact = async () => {
     const contact = (await emergencyRepo.contacts())[0];
     if (!contact) {
-      Alert.alert("Sin contacto", "Agrega un contacto de emergencia en Ajustes.");
+      Alert.alert(t("emergency.noContactTitle"), t("emergency.noContactBody"));
       return;
     }
-    confirm(`Llamar a ${contact.name}`, contact.phone, "contact");
+    confirm(t("emergency.confirmContactTitle", { name: contact.name }), contact.phone, "contact");
   };
 
   if (dismissed) {
     return (
       <View style={styles.dismissed}>
-        <Text style={styles.dismissedText}>Tarjeta de emergencia descartada.</Text>
+        <Text style={styles.dismissedText}>{t("emergency.dismissed")}</Text>
       </View>
     );
   }
 
   return (
     <View style={[styles.card, compact && styles.compact]}>
-      <Text style={styles.title}>🚨 Posible emergencia médica</Text>
+      <Text style={styles.title}>{t("emergency.title")}</Text>
       <Text style={styles.reason}>{reason}</Text>
-      <Text style={styles.body}>
-        Si tus síntomas son intensos, llama a emergencias ahora. Ninguna llamada se hace sin tu
-        confirmación.
-      </Text>
+      <Text style={styles.body}>{t("emergency.body")}</Text>
       <Pressable style={styles.primary} onPress={callEmergency}>
-        <Text style={styles.primaryText}>Llamar emergencias</Text>
+        <Text style={styles.primaryText}>{t("emergency.callEmergency")}</Text>
       </Pressable>
       <Pressable style={styles.secondary} onPress={callContact}>
-        <Text style={styles.secondaryText}>Llamar contacto</Text>
+        <Text style={styles.secondaryText}>{t("emergency.callContact")}</Text>
       </Pressable>
       <Pressable style={styles.dismiss} onPress={() => setDismissed(true)}>
-        <Text style={styles.dismissText}>Estoy bien / descartar</Text>
+        <Text style={styles.dismissText}>{t("emergency.dismiss")}</Text>
       </Pressable>
     </View>
   );

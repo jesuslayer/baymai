@@ -180,4 +180,5 @@ export type SettingsKey =
   | 'active_model'
   | 'demo_loaded'
   | 'async_storage_migrated'
-  | 'db_encrypted';
+  | 'db_encrypted'
+  | 'language';

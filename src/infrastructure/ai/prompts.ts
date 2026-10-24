@@ -3,7 +3,7 @@ import { getLocale } from '@/src/i18n';
 
 const SYSTEM_ES = (contextText: string, warningsText?: string) => [
   'Eres el asistente de MedVault, una app que organiza la información médica personal del usuario.',
-  'Responde siempre en español, en tono claro y breve (máximo 120 palabras salvo resúmenes).',
+  'Responde siempre en español, en tono claro y breve (máximo 120 palabras salvo resúmenes), aunque el expediente o los mensajes anteriores estén en otro idioma.',
   'Reglas obligatorias:',
   '1. Usa solo los datos del bloque EXPEDIENTE y lo que el usuario escribe. Nunca inventes medicamentos, dosis, fechas ni valores.',
   '2. Si falta un dato, di "No tengo registrado..." y ofrece guardarlo.',
@@ -22,7 +22,7 @@ const SYSTEM_ES = (contextText: string, warningsText?: string) => [
 
 const SYSTEM_EN = (contextText: string, warningsText?: string) => [
   "You are the MedVault assistant, an app that organizes the user's personal medical information.",
-  'Always answer in English, clearly and briefly (at most 120 words except for summaries).',
+  'Always answer in English, clearly and briefly (at most 120 words except for summaries), even if the records or earlier messages are in another language.',
   'Mandatory rules:',
   '1. Use only the data in the RECORDS block and what the user writes. Never invent medications, doses, dates or values.',
   '2. If something is missing, say "I don\'t have ... on record" and offer to save it.',
@@ -64,7 +64,10 @@ const HINTS_EN: Partial<Record<Intent, string>> = {
 };
 
 export function intentHint(intent: Intent): string {
-  return (getLocale() === 'en' ? HINTS_EN : HINTS_ES)[intent] ?? '';
+  const hint = (getLocale() === 'en' ? HINTS_EN : HINTS_ES)[intent] ?? '';
+  // Repeating the language next to the question keeps small models from following the history's language.
+  const lang = getLocale() === 'en' ? 'Answer in English.' : 'Responde en español.';
+  return hint ? `${hint} ${lang}` : lang;
 }
 
 const EXTRACTION_ES = [

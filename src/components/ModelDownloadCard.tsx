@@ -14,6 +14,7 @@ import {
   type ModelSpec,
   type ModelState,
 } from "@/src/application/ModelManager";
+import { useT, type TKey } from "@/src/i18n";
 
 type Props = {
   spec: ModelSpec;
@@ -23,6 +24,9 @@ type Props = {
 
 export function ModelDownloadCard({ spec, active, onActivate }: Props) {
   const [state, setState] = useState<ModelState>(() => getModelState(spec.id));
+  const { t } = useT();
+  const label = t(`models.catalog.${spec.id}.label` as TKey);
+  const description = t(`models.catalog.${spec.id}.description` as TKey);
 
   useEffect(() => {
     setState(getModelState(spec.id));
@@ -33,26 +37,19 @@ export function ModelDownloadCard({ spec, active, onActivate }: Props) {
     const total = state.totalBytes;
     const free = availableDiskBytes();
     if (free !== null && free < total * 1.1) {
-      Alert.alert(
-        "Espacio insuficiente",
-        `Necesitas unos ${formatBytes(total)} libres y hay ${formatBytes(free)}.`,
-      );
+      Alert.alert(t("models.noSpaceTitle"), t("models.noSpaceBody", { needed: formatBytes(total), free: formatBytes(free) }));
       return;
     }
-    Alert.alert(
-      "Descargar modelo",
-      `Se descargarán ${formatBytes(total)} desde Hugging Face una sola vez. Es la única conexión a internet que hace la app. Usa Wi-Fi si puedes. Después, todo funciona sin conexión.`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        { text: "Descargar", onPress: () => void downloadModel(spec.id) },
-      ],
-    );
+    Alert.alert(t("models.consentTitle"), t("models.consentBody", { size: formatBytes(total) }), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("models.consentAction"), onPress: () => void downloadModel(spec.id) },
+    ]);
   };
 
   const askDelete = () =>
-    Alert.alert("Borrar modelo", `¿Borrar ${spec.label} del dispositivo?`, [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Borrar", style: "destructive", onPress: () => deleteModel(spec.id) },
+    Alert.alert(t("models.deleteTitle"), t("models.deleteBody", { label }), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("common.delete"), style: "destructive", onPress: () => deleteModel(spec.id) },
     ]);
 
   const percent = Math.round(state.progress * 100);
@@ -60,18 +57,16 @@ export function ModelDownloadCard({ spec, active, onActivate }: Props) {
   return (
     <View style={[styles.card, active && styles.cardActive]}>
       <View style={styles.header}>
-        <Text style={styles.title}>{spec.label}</Text>
-        {active && <Text style={styles.badge}>EN USO</Text>}
+        <Text style={styles.title}>{label}</Text>
+        {active && <Text style={styles.badge}>{t("models.inUse")}</Text>}
       </View>
-      <Text style={styles.body}>{spec.description}</Text>
+      <Text style={styles.body}>{description}</Text>
 
-      {state.status === "unsupported" && (
-        <Text style={styles.hint}>Disponible solo en la aplicación instalada (Android/iOS).</Text>
-      )}
+      {state.status === "unsupported" && <Text style={styles.hint}>{t("models.unsupported")}</Text>}
 
       {state.status === "absent" && (
         <Pressable style={styles.primary} onPress={askAndDownload}>
-          <Text style={styles.primaryText}>Descargar ({formatBytes(state.totalBytes)})</Text>
+          <Text style={styles.primaryText}>{t("models.download", { size: formatBytes(state.totalBytes) })}</Text>
         </Pressable>
       )}
 
@@ -81,21 +76,21 @@ export function ModelDownloadCard({ spec, active, onActivate }: Props) {
             <View style={[styles.barFill, { width: `${percent}%` }]} />
           </View>
           <Text style={styles.hint}>
-            {state.status === "paused" ? "En pausa · " : ""}
-            {percent}% · {formatBytes(state.bytesWritten)} de {formatBytes(state.totalBytes)}
+            {state.status === "paused" ? t("models.paused") : ""}
+            {t("models.progress", { percent, done: formatBytes(state.bytesWritten), total: formatBytes(state.totalBytes) })}
           </Text>
           <View style={styles.row}>
             {state.status === "downloading" ? (
               <Pressable style={styles.outline} onPress={() => void pauseDownload(spec.id)}>
-                <Text style={styles.outlineText}>Pausar</Text>
+                <Text style={styles.outlineText}>{t("models.pause")}</Text>
               </Pressable>
             ) : (
               <Pressable style={styles.outline} onPress={() => void resumeDownload(spec.id)}>
-                <Text style={styles.outlineText}>Reanudar</Text>
+                <Text style={styles.outlineText}>{t("models.resume")}</Text>
               </Pressable>
             )}
             <Pressable style={styles.outline} onPress={() => void cancelDownload(spec.id)}>
-              <Text style={styles.outlineDanger}>Cancelar</Text>
+              <Text style={styles.outlineDanger}>{t("common.cancel")}</Text>
             </Pressable>
           </View>
         </>
@@ -103,13 +98,13 @@ export function ModelDownloadCard({ spec, active, onActivate }: Props) {
 
       {state.status === "error" && (
         <>
-          <Text style={styles.error}>{state.error ?? "La descarga falló."}</Text>
+          <Text style={styles.error}>{state.error ?? t("models.failed")}</Text>
           <View style={styles.row}>
             <Pressable style={styles.outline} onPress={() => void downloadModel(spec.id)}>
-              <Text style={styles.outlineText}>Reintentar</Text>
+              <Text style={styles.outlineText}>{t("common.retry")}</Text>
             </Pressable>
             <Pressable style={styles.outline} onPress={() => deleteModel(spec.id)}>
-              <Text style={styles.outlineDanger}>Borrar restos</Text>
+              <Text style={styles.outlineDanger}>{t("models.deleteLeftovers")}</Text>
             </Pressable>
           </View>
         </>
@@ -119,11 +114,11 @@ export function ModelDownloadCard({ spec, active, onActivate }: Props) {
         <View style={styles.row}>
           {!active && (
             <Pressable style={styles.primarySmall} onPress={() => onActivate(spec.id)}>
-              <Text style={styles.primaryText}>Usar este modelo</Text>
+              <Text style={styles.primaryText}>{t("models.use")}</Text>
             </Pressable>
           )}
           <Pressable style={styles.outline} onPress={askDelete}>
-            <Text style={styles.outlineDanger}>Borrar</Text>
+            <Text style={styles.outlineDanger}>{t("common.delete")}</Text>
           </Pressable>
         </View>
       )}
