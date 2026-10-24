@@ -9,6 +9,14 @@ import { emergencyRepo, settingsRepo } from "@/src/infrastructure/db/repositorie
 import { clearAllTables, getDatabaseInfo } from "@/src/infrastructure/db/database";
 import { loadDemoData } from "@/src/infrastructure/db/demoData";
 import { deleteAllStoredFiles } from "@/src/infrastructure/files/documentStore";
+import { ModelDownloadCard } from "@/src/components/ModelDownloadCard";
+import { MODEL_CATALOG, getActiveModelId, isModelReady, setActiveModelId } from "@/src/application/ModelManager";
+import {
+  getPreferredProviderId,
+  isLocalProviderAvailable,
+  setPreferredProviderId,
+} from "@/src/infrastructure/ai/providerFactory";
+import type { ProviderId } from "@/src/domain/types";
 import { sanitizePhone } from "@/src/utils/phone";
 
 export default function SettingsScreen() {
@@ -19,18 +27,49 @@ export default function SettingsScreen() {
   const [contacts, setContacts] = useState<EmergencyContact[]>([]);
   const [demoLoaded, setDemoLoaded] = useState(false);
   const [encrypted, setEncrypted] = useState(false);
+  const [provider, setProvider] = useState<ProviderId>("mock");
+  const [activeModel, setActiveModel] = useState<string | null>(null);
+  const localAvailable = isLocalProviderAvailable();
 
   const load = useCallback(async () => {
-    const [storedNumber, storedContacts, demo] = await Promise.all([
+    const [storedNumber, storedContacts, demo, preferred, model] = await Promise.all([
       emergencyRepo.getNumber(),
       emergencyRepo.contacts(),
       settingsRepo.get("demo_loaded"),
+      getPreferredProviderId(),
+      getActiveModelId(),
     ]);
     setNumber(storedNumber);
     setContacts(storedContacts);
     setDemoLoaded(demo === "true");
     setEncrypted(getDatabaseInfo().encrypted);
+    setProvider(preferred);
+    setActiveModel(model);
   }, []);
+
+  const chooseProvider = async (id: ProviderId) => {
+    if (id === "local") {
+      if (!localAvailable) {
+        Alert.alert("No disponible", "El modelo local solo funciona en la aplicación instalada, no en Expo Go ni en web.");
+        return;
+      }
+      if (!MODEL_CATALOG.some((m) => isModelReady(m.id))) {
+        Alert.alert("Descarga un modelo", "Primero descarga uno de los modelos de abajo.");
+        return;
+      }
+    }
+    await setPreferredProviderId(id);
+    setProvider(id);
+  };
+
+  const activateModel = async (id: string) => {
+    await setActiveModelId(id);
+    setActiveModel(id);
+    if (localAvailable) {
+      await setPreferredProviderId("local");
+      setProvider("local");
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -123,6 +162,32 @@ export default function SettingsScreen() {
           )}
         </View>
         <View style={styles.form}>
+          <Text style={styles.section}>Inteligencia artificial</Text>
+          <Text style={styles.body}>
+            Elige cómo responde el asistente. Todo ocurre en este dispositivo.
+          </Text>
+          <View style={styles.choices}>
+            <Pressable
+              style={[styles.choice, provider === "mock" && styles.choiceActive]}
+              onPress={() => chooseProvider("mock")}
+            >
+              <Text style={[styles.choiceText, provider === "mock" && styles.choiceTextActive]}>Reglas (sin modelo)</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.choice, provider === "local" && styles.choiceActive, !localAvailable && styles.choiceDisabled]}
+              onPress={() => chooseProvider("local")}
+            >
+              <Text style={[styles.choiceText, provider === "local" && styles.choiceTextActive]}>Modelo local (Gemma)</Text>
+            </Pressable>
+            <View style={[styles.choice, styles.choiceDisabled]}>
+              <Text style={styles.choiceText}>Nube (próximamente, con consentimiento)</Text>
+            </View>
+          </View>
+          {MODEL_CATALOG.map((spec) => (
+            <ModelDownloadCard key={spec.id} spec={spec} active={activeModel === spec.id} onActivate={activateModel} />
+          ))}
+        </View>
+        <View style={styles.form}>
           <Text style={styles.section}>Emergencias</Text>
           <Text style={styles.label}>Número local de emergencias</Text>
           <TextInput
@@ -200,6 +265,12 @@ const styles = StyleSheet.create({
   primaryText: { color: colors.paper, fontWeight: "700" },
   outlineButton: { alignSelf: "flex-start", paddingVertical: 8 },
   outlineText: { color: colors.accent, fontWeight: "700" },
+  choices: { gap: 8, marginBottom: 4 },
+  choice: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 12, backgroundColor: colors.paper },
+  choiceActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  choiceDisabled: { opacity: 0.5 },
+  choiceText: { color: colors.ink, fontWeight: "600" },
+  choiceTextActive: { color: colors.accent },
   contact: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, marginTop: 4 },
   contactName: { color: colors.ink, fontWeight: "700", fontSize: 16 },
 });

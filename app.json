@@ -13,7 +13,35 @@
       ],
       "expo-document-picker",
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class com.rnllama.** { *; }"
+          }
+        }
+      ],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      [
+        "llama.rn",
+        {
+          "enableEntitlements": true,
+          "entitlementsProfile": [
+            "development",
+            "preview",
+            "production"
+          ],
+          "forceCxx20": true,
+          "enableOpenCLAndHexagon": true
+        }
+      ],
+      "expo-dev-client"
     ],
     "experiments": {
       "typedRoutes": true
@@ -21,6 +49,13 @@
     "orientation": "portrait",
     "web": {
       "output": "static"
+    },
+    "ios": {
+      "bundleIdentifier": "app.medvault.local",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "app.medvault.local"
     }
   }
 }

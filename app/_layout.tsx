@@ -3,6 +3,10 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { getDb } from "@/src/infrastructure/db/database";
 import { migrateFromAsyncStorage } from "@/src/infrastructure/db/asyncStorageMigration";
+import { registerLocalProviderIfAvailable } from "@/src/infrastructure/ai/registerLocal";
+
+// Native engine (llama.rn) is only present in dev/production builds.
+registerLocalProviderIfAvailable();
 
 export default function RootLayout() {
   useEffect(() => {

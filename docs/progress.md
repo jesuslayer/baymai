@@ -1,37 +1,58 @@
 # MedVault · Progreso
 
-## Completado
+Última actualización: 2026-10-24 (sesiones 1-4 del plan de finalización).
 
 ## Estado real del MVP
 
-- El chat todavía no procesa mensajes: muestra una respuesta fija/de demostración.
-- La revisión de documentos usa datos fijos y no procesa el archivo elegido.
-- No existe detección automática de frases de emergencia; actualmente solo hay un botón manual.
-- Los datos se guardan en AsyncStorage sin cifrado.
-- No se ha iniciado SQLite, OCR ni IA.
+| Área | Estado | Dónde se probó |
+|---|---|---|
+| Persistencia SQLite (expo-sqlite, migraciones versionadas) | ✅ Hecho | Web (Chrome) con datos persistentes tras recargar |
+| Cifrado SQLCipher con clave en SecureStore | ⚙️ Código listo; se activa en el build nativo (`useSQLCipher`) | Pendiente build Android |
+| Chat con historial persistente y tarjetas inline | ✅ Hecho | Web |
+| Router de intenciones (10 intenciones de la spec) | ✅ Hecho, 13 casos de prueba | jest |
+| Capa de seguridad: detección de emergencia + filtro de respuestas | ✅ Hecho, 20 casos de prueba | jest + web |
+| Tarjeta de emergencia con confirmación antes de llamar | ✅ Hecho | Web (marcador no disponible en web, esperado) |
+| Proveedor de reglas (MockAIProvider) | ✅ Hecho | Web |
+| Proveedor local Gemma (llama.rn) | ⏳ En curso (Fase 3) | — |
+| Adjuntar documento: copia a carpeta privada + registro | ✅ Hecho | Pendiente probar (el selector de archivos no se puede automatizar en web) |
+| Análisis con consentimiento → revisión editable → guardado | ✅ Hecho con proveedor de reglas | Pendiente probar en emulador |
+| PDF → imagen (react-native-pdf-thumbnail) | ⚙️ Instalado, solo funciona en build nativo | Pendiente |
+| Expediente con secciones y documentos con estado | ✅ Hecho | Web |
+| Datos de ejemplo bajo demanda y borrado total | ✅ Hecho | Web |
 
-- Proyecto Expo + TypeScript creado.
-- Navegación entre Asistente, Expediente y Ajustes.
-- Chat con datos simulados.
-- Selector de imagen/PDF.
-- Tarjeta de emergencia con confirmación.
-- Documentación inicial sincronizada en Obsidian.
-- Persistencia local inicial con AsyncStorage.
-- Registro local de acciones de emergencia.
-- Opción para borrar datos locales desde Ajustes.
-- Dependencias de Expo instaladas y configuración validada.
-- Comprobación de TypeScript superada.
-- Flujo de revisión de documento con edición, confirmación y guardado local.
-- Dependencias Expo alineadas y revisión técnica completada.
-- Borrado local corregido: no vuelve a cargar datos de demostración después de eliminar.
-- Compatibilidad web instalada y empaquetado web completado correctamente.
-- Configuración local del número de emergencia y hasta dos contactos.
-- Acciones de emergencia abren el marcador del sistema solo tras una elección explícita del usuario.
-- Empaquetado web validado después de ampliar el módulo de emergencias.
+## Bitácora
+
+### 2026-10-23 · Sesión 1
+- Diagnóstico honesto: el código era un esqueleto (~700 líneas) con chat y revisión falsos.
+- Decisiones: IA local con Gemma vía llama.rn; nube opcional después; sin entrenar modelos. Solo hay iPhone y no hay Mac → desarrollo en emulador Android + Expo Go + web.
+- Git reparado (`safe.directory`), identidad local anónima, rama `feature/mvp-ia-local`.
+- Subida a Expo SDK 58 / React Native 0.88 (Expo Go de tienda solo abre SDK 58). `web.output: static`.
+- Variables de usuario `JAVA_HOME` (JDK de Android Studio) y `ANDROID_HOME`.
+
+### 2026-10-23 · Sesión 2
+- `src/domain/types.ts`, esquema SQL v1, repositorios, migración única desde AsyncStorage, datos demo bajo demanda.
+- Bugs corregidos: llaves duplicadas en expediente, spinner infinito tras borrar, teléfono sin sanear, `canOpenURL` con `tel:` en Android 11+.
+- Hallazgo: `withExclusiveTransactionAsync` no existe en web → se usa `withTransactionAsync`.
+
+### 2026-10-24 · Sesión 3
+- Asistente: `IntentRouter`, `SafetyLayer`, `PatientContextService`, `ConversationManager`, `AIProvider` + `MockAIProvider`, `providerFactory`.
+- Chat reescrito con historial, streaming parcial, tarjetas y `EmergencyCard`.
+- Falso positivo corregido: frases negadas ("no puedo confirmar si es segura") ya no se bloquean.
+- jest-expo configurado; 37 pruebas en verde.
+
+### 2026-10-24 · Sesión 4
+- Flujo de documentos: `documentStore` (copia a `files/documents/`), `AnalysisService` (DRAFT → WAITING_CONSENT → PROCESSING_LOCAL → NEEDS_REVIEW/FAILED → SAVED/DISCARDED), `analysisSchema` (JSON Schema + normalizador tolerante), `PdfRasterizer` (carga perezosa del módulo nativo).
+- Pantalla de revisión con consentimiento, listas editables por entidad, confianza por campo y guardado con `confirmed = true` y `document_id`.
 
 ## Siguiente
 
-- Instalar dependencias y ejecutar en Expo.
-- Añadir SQLite real y repositorios locales.
-- Implementar revisión persistente de análisis.
-- Conectar OCR local.
+1. Fase 3: `llama.rn` + `ModelManager` (descarga con consentimiento) + `LocalLLMProvider` (Gemma 3 1B texto; Gemma 4 E2B + mmproj visión). Selector de proveedor en Ajustes.
+2. Fase 5: `npx expo prebuild --platform android` y `npx expo run:android` en el AVD `Medium_Phone` (subir RAM a 6-8 GB).
+3. Probar Expo Go en el iPhone (SDK 58) para UI, SQLite, adjuntos y emergencias.
+4. Fase 6: actualizar `architecture.md`, `data-model.md`, nuevo `ai-spec.md`, README.
+
+## Decisiones y restricciones
+
+- iPhone físico con build nativo requiere Apple Developer Program (99 USD/año) + EAS Build. Diferido.
+- Nada sale del dispositivo sin consentimiento explícito; la única descarga es el modelo, una vez.
+- Nunca se guarda un dato extraído por IA sin revisión humana.
