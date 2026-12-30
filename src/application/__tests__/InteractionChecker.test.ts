@@ -73,3 +73,43 @@ describe('checkVaultInteractions', () => {
     expect(w.some(x => x.id.startsWith('aspirin_anticoagulant') || x.id.startsWith('nsaid_anticoagulant'))).toBe(true);
   });
 });
+
+describe('gaps found before the public release', () => {
+  const ids = (q: string, meds: string[], allergies: string[] = []) =>
+    checkInteractions(q, meds.map(med), allergies.map(allergy)).warnings.map(w => w.id);
+
+  it.each(['Penicillin', 'penicilina', 'Amoxicillin', 'Ampicilina'])('allergy written as "%s" warns about amoxicillin', a => {
+    expect(ids('me recetaron amoxicilina', [], [a]).some(id => id.startsWith('penicillin:'))).toBe(true);
+  });
+  it('warns about the exact medicine the person is allergic to, listed or not', () => {
+    expect(ids('puedo tomar losartán?', [], ['Losartán']).some(id => id.startsWith('direct_allergy'))).toBe(true);
+    const r = checkInteractions('me dieron gabapentina', [], [allergy('Gabapentina')]);
+    expect(r.warnings.some(w => w.kind === 'allergy')).toBe(true);
+    expect(formatReport(r)).not.toMatch(/No reconocí/);
+  });
+  it('does not turn unrelated allergies into warnings', () => {
+    expect(ids('puedo tomar losartán?', [], ['Polen', 'Penicilina']).some(id => /allergy|penicillin/.test(id))).toBe(false);
+  });
+  it('checks every component of a combined medicine', () => {
+    expect(ids('puedo tomar sertralina?', ['Paracetamol + Tramadol']).some(id => id.startsWith('ssri_tramadol'))).toBe(true);
+    const w = checkVaultInteractions([med('Paracetamol/Tramadol'), med('Fluoxetina')], []);
+    expect(w.some(x => x.id.startsWith('ssri_tramadol'))).toBe(true);
+  });
+  it('warns about taking the same medicine twice under two names', () => {
+    expect(ids('puedo tomar Tylenol?', ['Paracetamol 500 mg']).some(id => id.startsWith('same_group'))).toBe(true);
+    expect(checkVaultInteractions([med('Xarelto'), med('Eliquis')], []).some(w => w.id.startsWith('same_group'))).toBe(true);
+  });
+  it('shows the name the person used', () => {
+    const w = checkVaultInteractions([med('Eliquis'), med('Ibuprofeno')], []);
+    expect(w[0].drugs).toEqual(expect.arrayContaining(['Eliquis', 'Ibuprofeno']));
+  });
+  it('does not read a salt as a supplement', () => {
+    expect(ids('puedo tomar losartan potassium?', []).some(id => id.startsWith('arb_potassium'))).toBe(false);
+    expect(checkVaultInteractions([med('Losartán potásico 50 mg')], [])).toEqual([]);
+    expect(ids('puedo tomar potasio?', ['Losartán potásico']).some(id => id.startsWith('arb_potassium'))).toBe(true);
+  });
+  it('says which recorded medicines it could not compare', () => {
+    const r = checkInteractions('puedo tomar ibuprofeno?', [med('Gabapentina')], []);
+    expect(formatReport(r)).toMatch(/No pude comparar.*Gabapentina/);
+  });
+});

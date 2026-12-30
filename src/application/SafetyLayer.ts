@@ -1,5 +1,5 @@
 import {
-  ALL_DISCLAIMERS, EMERGENCY_RULES, FORBIDDEN_REPLY_RULES, NEGATION_EXEMPTIONS, normalize,
+  ALL_DISCLAIMERS, EMERGENCY_RULES, FORBIDDEN_REPLY_RULES, NEGATION_EXEMPTIONS, RECORD_EXEMPTION, normalize,
 } from '@/src/domain/safetyRules';
 import { t, type TKey } from '@/src/i18n';
 
@@ -46,7 +46,10 @@ export function sanitizeReply(reply: string, options: { appendDisclaimer?: boole
     for (const sentence of sentences) {
       const n = normalize(sentence);
       const exempt = NEGATION_EXEMPTIONS.some(rule => rule.test(n));
-      const hit = exempt ? undefined : FORBIDDEN_REPLY_RULES.find(rule => rule.pattern.test(n));
+      const restatesRecords = RECORD_EXEMPTION.test(n);
+      const hit = exempt
+        ? undefined
+        : FORBIDDEN_REPLY_RULES.find(rule => rule.pattern.test(n) && !(restatesRecords && rule.id === 'diagnosis'));
       if (hit) removed.push(sentence.trim());
       else kept.push(sentence.trim());
     }

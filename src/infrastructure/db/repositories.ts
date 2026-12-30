@@ -1,3 +1,4 @@
+import { defaultEmergencyNumber } from '@/src/domain/emergencyNumbers';
 import type {
   Allergy, AnalysisJob, AnalysisResult, AnalysisStatus, ChatCard, ChatMessage, EmergencyContact, EmergencyEvent,
   Intent, LabResult, MedicalCondition, MedicalDocument, Medication, Note, SettingsKey,
@@ -278,7 +279,7 @@ const mapContact = (r: Row): EmergencyContact => ({
 });
 export const emergencyRepo = {
   async getNumber(): Promise<string> {
-    return (await settingsRepo.get('emergency_number')) ?? '911';
+    return (await settingsRepo.get('emergency_number')) ?? defaultEmergencyNumber();
   },
   setNumber(n: string): Promise<void> {
     return settingsRepo.set('emergency_number', n);

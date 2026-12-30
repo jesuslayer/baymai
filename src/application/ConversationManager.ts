@@ -84,7 +84,7 @@ export async function sendMessage(text: string, options: SendOptions = {}): Prom
   // Offline reference check whenever the message names a medicine (or asks about one).
   let report: InteractionReport | null = null;
   const probe = checkInteractions(trimmed, context.medications, context.allergies);
-  if (intent === 'CHECK_CONTRAINDICATION' || probe.mentioned.length) report = probe;
+  if (intent === 'CHECK_CONTRAINDICATION' || probe.mentioned.length || probe.warnings.length) report = probe;
   const warningsText = report ? formatReport(report) : undefined;
 
   let partial = '';
@@ -107,7 +107,9 @@ export async function sendMessage(text: string, options: SendOptions = {}): Prom
   }
 
   const modelFlaggedEmergency = replyFlagsEmergency(raw);
-  const { text: sanitized } = sanitizeReply(raw, { appendDisclaimer: provider.id !== 'mock' && !fallbackNote });
+  // The rule-based text is written by us and carries the warnings: filtering it could hide one.
+  const fromRules = provider.id === 'mock' || !!fallbackNote;
+  const sanitized = fromRules ? raw : sanitizeReply(raw, { appendDisclaimer: true }).text;
   const safeText = `${sanitized}${fallbackNote}`;
   const card: ChatCard | null = modelFlaggedEmergency
     ? { type: 'emergency', reason: t('assistant.modelFlaggedEmergency') }

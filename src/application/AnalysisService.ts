@@ -4,7 +4,7 @@ import {
   allergiesRepo, analysisRepo, chatRepo, conditionsRepo, documentsRepo, labResultsRepo, medicationsRepo,
 } from '@/src/infrastructure/db/repositories';
 import { getActiveProvider } from '@/src/infrastructure/ai/providerFactory';
-import { storePickedDocument, type PickedAsset } from '@/src/infrastructure/files/documentStore';
+import { deleteCachedFile, storePickedDocument, type PickedAsset } from '@/src/infrastructure/files/documentStore';
 import { isPdfRasterizationSupported, rasterizePdf } from '@/src/infrastructure/files/PdfRasterizer';
 import { checkVaultInteractions } from './InteractionChecker';
 import { t } from '@/src/i18n';
@@ -39,15 +39,19 @@ export async function runAnalysis(jobId: string, signal?: AbortSignal): Promise<
   const provider = await getActiveProvider();
   await analysisRepo.update(jobId, { status: 'PROCESSING_LOCAL', providerUsed: provider.id, error: null });
   const started = Date.now();
+  let pages: string[] = [];
   try {
+    // The rule-based provider cannot read documents. Never show made-up data as if it had been read.
+    if (provider.id === 'mock') throw new Error(t('review.analysisErrors.needsModel'));
     let imageUris: string[] = [];
     if (document.kind === 'image') imageUris = [document.uri];
     else if (document.kind === 'pdf') {
-      if (!isPdfRasterizationSupported() && provider.id !== 'mock') {
+      if (!isPdfRasterizationSupported()) {
         throw new Error(t('review.analysisErrors.pdfUnsupported'));
       }
-      imageUris = (await rasterizePdf(document.uri)).map(p => p.uri);
-      if (!imageUris.length && provider.id !== 'mock') throw new Error(t('review.analysisErrors.pdfFailed'));
+      pages = (await rasterizePdf(document.uri)).map(p => p.uri);
+      imageUris = pages;
+      if (!imageUris.length) throw new Error(t('review.analysisErrors.pdfFailed'));
     } else {
       throw new Error(t('review.analysisErrors.onlyImages'));
     }
@@ -67,6 +71,8 @@ export async function runAnalysis(jobId: string, signal?: AbortSignal): Promise<
       status: 'FAILED', durationMs: Date.now() - started,
       error: String(err?.message ?? err ?? t('review.analysisErrors.unknown')),
     });
+  } finally {
+    pages.forEach(deleteCachedFile);
   }
   const updated = (await analysisRepo.get(jobId))!;
   return { job: updated, document };

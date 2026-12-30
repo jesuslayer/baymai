@@ -1,30 +1,67 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { getDb } from "@/src/infrastructure/db/database";
+import { getDb, resetDatabase } from "@/src/infrastructure/db/database";
 import { migrateFromAsyncStorage } from "@/src/infrastructure/db/asyncStorageMigration";
-import { settingsRepo } from "@/src/infrastructure/db/repositories";
+import { emergencyRepo, settingsRepo } from "@/src/infrastructure/db/repositories";
+import { deleteAllStoredFiles } from "@/src/infrastructure/files/documentStore";
 import { registerLocalProviderIfAvailable } from "@/src/infrastructure/ai/registerLocal";
-import { applyLanguageSetting, type LanguageSetting } from "@/src/i18n";
+import { applyLanguageSetting } from "@/src/i18n";
+import { StartGate, type GateState } from "@/src/components/StartGate";
 
 // Native engine (llama.rn) is only present in dev/production builds.
 registerLocalProviderIfAvailable();
 
 export default function RootLayout() {
-  useEffect(() => {
-    // Open the database, run migrations and apply the stored language as soon as the app starts.
-    getDb()
-      .then(migrateFromAsyncStorage)
-      .then(() => settingsRepo.get("language"))
-      .then((stored) => {
-        if (stored === "es" || stored === "en") applyLanguageSetting(stored as LanguageSetting);
-      })
-      .catch((err) => console.warn("[BayMai] database init failed", err));
+  const [gate, setGate] = useState<GateState>("loading");
+  const [number, setNumber] = useState("");
+
+  // Open the database, run migrations and apply the stored language before showing anything.
+  const start = useCallback(async () => {
+    setGate("loading");
+    try {
+      await getDb();
+      await migrateFromAsyncStorage();
+      const stored = await settingsRepo.get("language");
+      if (stored === "es" || stored === "en") applyLanguageSetting(stored);
+      setNumber(await emergencyRepo.getNumber());
+      setGate((await settingsRepo.get("notice_accepted")) === "true" ? "ready" : "notice");
+    } catch (err) {
+      console.warn("[BayMai] database init failed", err);
+      setGate("error");
+    }
   }, []);
+
+  useEffect(() => {
+    void start();
+  }, [start]);
+
+  const accept = async (emergencyNumber: string) => {
+    try {
+      await emergencyRepo.setNumber(emergencyNumber);
+      await settingsRepo.set("notice_accepted", "true");
+      setGate("ready");
+    } catch {
+      setGate("error");
+    }
+  };
+
+  const reset = async () => {
+    try {
+      await resetDatabase();
+      deleteAllStoredFiles();
+    } catch (err) {
+      console.warn("[BayMai] reset failed", err);
+    }
+    await start();
+  };
+
   return (
     <>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }} />
+      {/* Screens read the database as soon as they mount, so they wait for the gate. */}
+      {(gate === "ready" || gate === "notice") && <Stack screenOptions={{ headerShown: false }} />}
+      <StartGate state={gate} emergencyNumber={number} onAccept={accept} onRetry={start} onReset={reset} />
     </>
   );
 }

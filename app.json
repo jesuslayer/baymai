@@ -2,7 +2,7 @@
   "expo": {
     "name": "BayMai",
     "slug": "baymai",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "scheme": "baymai",
     "plugins": [
       [
@@ -13,7 +13,13 @@
       ],
       "expo-document-picker",
       "expo-font",
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false
+        }
+      ],
+      "./plugins/withNoBackup.js",
       [
         "expo-build-properties",
         {
@@ -66,7 +72,13 @@
     },
     "android": {
       "package": "app.baymai",
-      "versionCode": 2,
+      "versionCode": 3,
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#2C765B"

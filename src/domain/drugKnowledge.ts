@@ -170,10 +170,10 @@ export const INTERACTION_RULES: InteractionRule[] = [
 export type AllergyRule = { id: string; allergyPattern: RegExp; classes: DrugClass[]; risk: string; advice: string; source: string };
 
 export const ALLERGY_RULES: AllergyRule[] = [
-  { id: 'penicillin', allergyPattern: /penicilin|amoxicilin|ampicilin|betalactam/, classes: ['penicillin'], risk: 'Tienes registrada alergia a penicilina: este medicamento pertenece a la misma familia.', advice: 'No lo tomes sin que el médico conozca tu alergia.', source: LABEL },
-  { id: 'penicillin_cephalosporin', allergyPattern: /penicilin|amoxicilin|ampicilin/, classes: ['cephalosporin'], risk: 'Tienes registrada alergia a penicilina: algunas cefalosporinas pueden dar reacción cruzada (poco frecuente, pero documentada).', advice: 'Avisa al médico de tu alergia antes de tomarlo.', source: LABEL },
-  { id: 'nsaid_aspirin', allergyPattern: /aspirin|acetilsalic|aines?|ibuprofen|antiinflamator/, classes: ['nsaid', 'aspirin'], risk: 'Tienes registrada alergia o intolerancia a aspirina/antiinflamatorios: otros antiinflamatorios pueden provocar la misma reacción.', advice: 'Pregunta por paracetamol u otra alternativa.', source: LABEL },
-  { id: 'sulfonamide', allergyPattern: /sulfa|sulfonamid|sulfametoxazol|bactrim/, classes: ['sulfonamide'], risk: 'Tienes registrada alergia a sulfas: este medicamento contiene una sulfonamida.', advice: 'No lo tomes sin que el médico conozca tu alergia.', source: LABEL },
+  { id: 'penicillin', allergyPattern: /penicill?in|amoxicill?in|ampicill?in|beta-?lacta/, classes: ['penicillin'], risk: 'Tienes registrada alergia a penicilina: este medicamento pertenece a la misma familia.', advice: 'No lo tomes sin que el médico conozca tu alergia.', source: LABEL },
+  { id: 'penicillin_cephalosporin', allergyPattern: /penicill?in|amoxicill?in|ampicill?in/, classes: ['cephalosporin'], risk: 'Tienes registrada alergia a penicilina: algunas cefalosporinas pueden dar reacción cruzada (poco frecuente, pero documentada).', advice: 'Avisa al médico de tu alergia antes de tomarlo.', source: LABEL },
+  { id: 'nsaid_aspirin', allergyPattern: /aspirin|acetilsalic|acetylsalic|\baines?\b|\bnsaids?\b|ibuprofen|naproxen|diclofenac|ketorolac|anti-?inflam/, classes: ['nsaid', 'aspirin'], risk: 'Tienes registrada alergia o intolerancia a aspirina/antiinflamatorios: otros antiinflamatorios pueden provocar la misma reacción.', advice: 'Pregunta por paracetamol u otra alternativa.', source: LABEL },
+  { id: 'sulfonamide', allergyPattern: /\bsulfas?\b|sulfonamid|sulfamethox|sulfametox|cotrimoxazol|bactrim|septra/, classes: ['sulfonamide'], risk: 'Tienes registrada alergia a sulfas: este medicamento contiene una sulfonamida.', advice: 'No lo tomes sin que el médico conozca tu alergia.', source: LABEL },
 ];
 
 /** Precautions for common over-the-counter medicines (WHO / product labels). Shown when the drug is mentioned. */

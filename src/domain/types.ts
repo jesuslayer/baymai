@@ -181,4 +181,5 @@ export type SettingsKey =
   | 'demo_loaded'
   | 'async_storage_migrated'
   | 'db_encrypted'
+  | 'notice_accepted'
   | 'language';

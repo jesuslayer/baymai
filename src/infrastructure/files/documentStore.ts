@@ -39,14 +39,12 @@ export async function storePickedDocument(asset: PickedAsset): Promise<MedicalDo
   let uri = asset.uri;
   let size = asset.size ?? null;
   if (Platform.OS !== 'web') {
-    try {
-      const target = new File(documentsDir(), `${id}.${extensionOf(asset.name, asset.mimeType)}`);
-      await new File(asset.uri).copy(target);
-      uri = target.uri;
-      size = target.size ?? size;
-    } catch (err) {
-      console.warn('[BayMai] could not copy attachment, keeping original uri', err);
-    }
+    const picked = new File(asset.uri);
+    const target = new File(documentsDir(), `${id}.${extensionOf(asset.name, asset.mimeType)}`);
+    await picked.copy(target);
+    uri = target.uri;
+    size = target.size ?? size;
+    deleteCachedFile(asset.uri); // the picker leaves a second copy in the cache
   }
   return documentsRepo.insert({ id, name: asset.name, mimeType: asset.mimeType ?? 'application/octet-stream', uri, size, kind });
 }
@@ -63,13 +61,32 @@ export async function deleteStoredDocument(doc: MedicalDocument): Promise<void> 
   await documentsRepo.remove(doc.id);
 }
 
-/** Wipes every stored attachment file. Called from "Borrar datos locales". */
+/** Deletes a temporary file, only if it lives in this app's cache. Never touches the user's originals. */
+export function deleteCachedFile(uri: string): void {
+  if (Platform.OS === 'web') return;
+  try {
+    const full = uri.startsWith('file://') ? uri : `file://${uri}`;
+    if (!full.startsWith(Paths.cache.uri)) return;
+    const file = new File(full);
+    if (file.exists) file.delete();
+  } catch {
+    // Best effort; the system also clears the cache.
+  }
+}
+
+/** Wipes every stored attachment file and the app cache. Called from "Borrar datos locales". */
 export function deleteAllStoredFiles(): void {
   if (Platform.OS === 'web') return;
   try {
     const dir = new Directory(Paths.document, 'files');
     if (dir.exists) dir.delete();
-  } catch {
-    // Best effort.
+  } finally {
+    for (const entry of Paths.cache.list()) {
+      try {
+        entry.delete();
+      } catch {
+        // In use by the system.
+      }
+    }
   }
 }

@@ -17,9 +17,16 @@ export type ModelSpec = {
   family: 'gemma3' | 'gemma4';
 };
 
-const HF = (repo: string, file: string) => `https://huggingface.co/${repo}/resolve/main/${file}`;
+/** Pinned to a commit, so the file cannot change under the user after it was tested. */
+const REVISIONS = {
+  'ggml-org/gemma-3-1b-it-GGUF': 'f9c28bcd85737ffc5aef028638d3341d49869c27',
+  'unsloth/gemma-4-E2B-it-GGUF': '0314792d7f1f7e229411f620751375812bb9faf2',
+  'ggml-org/gemma-4-E2B-it-GGUF': '2a8538c2e2d4687953a86c422c7c623cfd022880',
+} as const;
+const HF = (repo: keyof typeof REVISIONS, file: string) =>
+  `https://huggingface.co/${repo}/resolve/${REVISIONS[repo]}/${file}`;
 
-/** Models the app knows how to download. Sizes are approximate and only used for UI and disk checks. */
+/** Models the app knows how to download. Sizes are exact and checked after downloading. */
 export const MODEL_CATALOG: ModelSpec[] = [
   {
     id: 'gemma-3-1b-q4',
@@ -38,7 +45,7 @@ export const MODEL_CATALOG: ModelSpec[] = [
     description: 'Unos 3,0 GB en total. Lee recetas y resultados en fotos con algo menos de precisión. Para teléfonos con 4 GB de RAM.',
     files: [
       { name: 'gemma-4-E2B-it-Q3_K_S.gguf', url: HF('unsloth/gemma-4-E2B-it-GGUF', 'gemma-4-E2B-it-Q3_K_S.gguf'), sizeBytes: 2_445_652_064, role: 'weights' },
-      { name: 'mmproj-gemma-4-E2B-it-Q8_0.gguf', url: HF('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf'), sizeBytes: 557_368_064, role: 'mmproj' },
+      { name: 'mmproj-gemma-4-E2B-it-Q8_0.gguf', url: HF('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf'), sizeBytes: 557_368_096, role: 'mmproj' },
     ],
     minRamGb: 4,
     vision: true,
@@ -50,7 +57,7 @@ export const MODEL_CATALOG: ModelSpec[] = [
     description: 'Unos 3,7 GB en total. Lee recetas y resultados en fotos. Necesita un teléfono con 6 GB de RAM o más.',
     files: [
       { name: 'gemma-4-E2B-it-Q4_K_M.gguf', url: HF('unsloth/gemma-4-E2B-it-GGUF', 'gemma-4-E2B-it-Q4_K_M.gguf'), sizeBytes: 3_106_738_272, role: 'weights' },
-      { name: 'mmproj-gemma-4-E2B-it-Q8_0.gguf', url: HF('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf'), sizeBytes: 557_368_064, role: 'mmproj' },
+      { name: 'mmproj-gemma-4-E2B-it-Q8_0.gguf', url: HF('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf'), sizeBytes: 557_368_096, role: 'mmproj' },
     ],
     minRamGb: 6,
     vision: true,
@@ -75,6 +82,8 @@ type Listener = (state: ModelState) => void;
 const listeners = new Map<string, Set<Listener>>();
 const states = new Map<string, ModelState>();
 const tasks = new Map<string, DownloadTask>();
+/** Wakes a paused download so the same task continues where it stopped. */
+const resumers = new Map<string, () => void>();
 const cancelled = new Set<string>();
 
 function emit(state: ModelState) {
@@ -162,6 +171,7 @@ export async function downloadModel(id: string): Promise<void> {
   const spec = getSpec(id);
   if (!spec) throw new Error(t('models.errors.unknownModel'));
   if (Platform.OS === 'web') throw new Error(t('models.errors.webDownload'));
+  if (tasks.has(id)) return; // already running or paused
   const dir = modelDir(id);
   if (!dir.exists) dir.create({ intermediates: true });
   cancelled.delete(id);
@@ -173,7 +183,7 @@ export async function downloadModel(id: string): Promise<void> {
   try {
     for (const f of spec.files) {
       const target = new File(dir, f.name);
-      if (target.exists && (target.size ?? 0) >= f.sizeBytes * 0.98) {
+      if (target.exists && target.size === f.sizeBytes) {
         doneBytes += target.size ?? f.sizeBytes;
         emit({ ...getModelState(id), bytesWritten: doneBytes, progress: Math.min(1, doneBytes / total) });
         continue;
@@ -186,20 +196,28 @@ export async function downloadModel(id: string): Promise<void> {
         },
       });
       tasks.set(id, task);
-      const result = await task.downloadAsync();
+      let result = await task.downloadAsync();
+      while (!result) {
+        // Paused: wait for the user instead of starting the whole file again.
+        await new Promise<void>(resolve => resumers.set(id, resolve));
+        resumers.delete(id);
+        if (cancelled.has(id)) return;
+        emit({ ...getModelState(id), status: 'downloading' });
+        result = await task.resumeAsync();
+      }
       tasks.delete(id);
       if (cancelled.has(id)) return;
-      if (!result) {
-        emit({ ...getModelState(id), status: 'paused' });
-        return;
+      if (result.size !== f.sizeBytes) {
+        result.delete();
+        throw new Error(t('models.errors.incomplete', { name: f.name }));
       }
-      if ((result.size ?? 0) < f.sizeBytes * 0.9) throw new Error(t('models.errors.incomplete', { name: f.name }));
       doneBytes += result.size ?? f.sizeBytes;
     }
     const marker = new File(dir, COMPLETE_MARKER);
     marker.create({ overwrite: true });
     emit({ ...getModelState(id), status: 'ready', progress: 1, bytesWritten: total });
   } catch (err: any) {
+    if (cancelled.has(id)) return; // cancelDownload already cleaned up
     tasks.delete(id);
     emit({ ...getModelState(id), status: 'error', error: String(err?.message ?? err) });
   }
@@ -213,13 +231,9 @@ export async function pauseDownload(id: string): Promise<void> {
 }
 
 export async function resumeDownload(id: string): Promise<void> {
-  const task = tasks.get(id);
-  if (task) {
-    emit({ ...getModelState(id), status: 'downloading' });
-    await task.resumeAsync().catch(() => undefined);
-    return;
-  }
-  await downloadModel(id);
+  const resume = resumers.get(id);
+  if (resume) resume();
+  else await downloadModel(id);
 }
 
 export async function cancelDownload(id: string): Promise<void> {
@@ -233,6 +247,7 @@ export async function cancelDownload(id: string): Promise<void> {
     }
     tasks.delete(id);
   }
+  resumers.get(id)?.();
   deleteModel(id);
 }
 

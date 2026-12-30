@@ -21,7 +21,7 @@ import { applyLanguageSetting, getLanguageSetting, useT, type LanguageSetting } 
 
 export default function SettingsScreen() {
   const { t } = useT();
-  const [number, setNumber] = useState("911");
+  const [number, setNumber] = useState("");
   const [name, setName] = useState("");
   const [relationship, setRelationship] = useState("");
   const [phone, setPhone] = useState("");

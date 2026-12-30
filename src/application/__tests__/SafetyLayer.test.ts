@@ -72,3 +72,35 @@ describe('sanitizeReply', () => {
     expect(sanitizeReply(raw).text).toBe('Busca atención inmediata.');
   });
 });
+
+describe('everyday phrasing', () => {
+  it.each([
+    'me duele el pecho', 'me duele mucho el pecho', 'siento presión en el pecho', 'creo que me está dando un infarto',
+    'mi mamá no respira', 'mi abuelo no despierta', 'me tomé 20 pastillas', 'me tomé todas las pastillas de mi mamá',
+    'me quiero matar', 'my chest hurts', 'I think I am having a heart attack', 'I can\u2019t breathe', 'she is not breathing',
+    'I took 30 pills', 'I want to kill myself',
+  ])('flags "%s"', text => {
+    expect(detectEmergency(text).isEmergency).toBe(true);
+  });
+  it.each([
+    'tomo 10 mg de enalapril', 'me hicieron una radiografía de tórax', 'tomé una pastilla de paracetamol',
+    'tomo 2 pastillas al día', 'what medicines do I take?', 'tomo todas las mañanas mi pastilla',
+  ])('does not flag "%s"', text => {
+    expect(detectEmergency(text).isEmergency).toBe(false);
+  });
+});
+
+describe('permission claims from the model', () => {
+  it.each([
+    'Puedes tomar ibuprofeno con losartán.', 'Según tu expediente, puedes tomar ibuprofeno.', 'No hay problema en combinarlos.',
+    'Son compatibles.', 'You can take ibuprofen.', 'According to your records, you can take it.', "It\u2019s fine to take both.",
+  ])('blocks "%s"', text => {
+    expect(sanitizeReply(text).flagged).toBe(true);
+  });
+  it.each([
+    'Eso no significa que la combinación sea segura.', 'That does not mean the combination is safe.',
+    'No puedes tomar decisiones sin tu médico.', 'Consulta con tu médico antes de tomarlo.',
+  ])('keeps "%s"', text => {
+    expect(sanitizeReply(text).flagged).toBe(false);
+  });
+});
