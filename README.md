@@ -8,7 +8,7 @@ Documentación: `docs/` (`product-spec`, `architecture`, `data-model`, `ai-spec`
 
 ## Probar la app (Android)
 
-1. Descarga `baymai-v0.3.0-arm64.apk` de la última [Release](../../releases/latest). Si sabes hacerlo, comprueba el SHA-256 que aparece en sus notas.
+1. Descarga `baymai-v0.3.0-arm64.apk` de la página de [Releases](../../releases). Si sabes hacerlo, comprueba el SHA-256 que aparece en sus notas.
 2. En el teléfono, permite instalar desde esa fuente cuando Android lo pida (es normal fuera de Google Play).
 3. Requisitos: Android 7+ con procesador de 64 bits. Para el modelo local: 3 GB de RAM (Gemma 3 1B, 0,8 GB de descarga) o 6 GB (Gemma 4 E2B, 3,7 GB, lee fotos de recetas). Sin modelo, el asistente usa solo reglas y tu expediente.
 4. En Ajustes puedes cargar datos de ejemplo para explorar sin escribir datos reales. Te recomendamos probar primero así.
@@ -40,7 +40,7 @@ BayMai is a local-first personal medical record for people without medical train
 
 **License.** PolyForm Noncommercial 1.0.0 (`LICENSE`): you may use, test and modify BayMai for noncommercial purposes; selling it or using it commercially is not permitted.
 
-**Try it (Android):** download `baymai-v0.3.0-arm64.apk` from the latest Release, allow installs from that source when Android asks, and open the app. Requirements: 64-bit Android 7+; 3 GB of RAM for Gemma 3 1B (0.8 GB download) or 4-6 GB for Gemma 4 E2B (reads photos of prescriptions). Load sample data in Settings before entering anything real. Feedback goes through Issues; please do not paste real medical data. Privacy: [PRIVACY.md](PRIVACY.md).
+**Try it (Android):** download `baymai-v0.3.0-arm64.apk` from the [Releases](../../releases) page, allow installs from that source when Android asks, and open the app. Requirements: 64-bit Android 7+; 3 GB of RAM for Gemma 3 1B (0.8 GB download) or 4-6 GB for Gemma 4 E2B (reads photos of prescriptions). Load sample data in Settings before entering anything real. Feedback goes through Issues; please do not paste real medical data. Privacy: [PRIVACY.md](PRIVACY.md).
 
 ## Requisitos
 
