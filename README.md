@@ -4,6 +4,18 @@ Expediente médico personal, local-first, con un asistente que explica tus datos
 
 > **Aviso importante.** BayMai es informativa. **No diagnostica, no receta, no cambia dosis ni suspende tratamientos, y no sustituye a un médico ni a un farmacéutico.** Las advertencias de medicamentos salen de una lista limitada basada en fichas técnicas (FDA/EMA/AEMPS) y la OMS; que no aparezca una advertencia no significa que una combinación sea segura. Ante una emergencia, llama a los servicios de emergencia de tu país. Esta es una versión de prueba: puede tener errores.
 
+## Screenshots
+
+<table><tr>
+<td align="center"><img src="docs/images/1-welcome.png" width="180" alt="Clear limits from the start"><br><sub>Clear limits from the start</sub></td>
+<td align="center"><img src="docs/images/2-add-medicine.png" width="180" alt="Add medicines by hand"><br><sub>Add medicines by hand</sub></td>
+<td align="center"><img src="docs/images/3-warnings.png" width="180" alt="Documented warnings"><br><sub>Documented warnings</sub></td>
+<td align="center"><img src="docs/images/4-allergy-check.png" width="180" alt="Allergy check in the chat"><br><sub>Allergy check in the chat</sub></td>
+<td align="center"><img src="docs/images/5-emergency.png" width="180" alt="Emergency card, never calls on its own"><br><sub>Emergency card, never calls on its own</sub></td>
+</tr></table>
+
+<sub>Android emulator, app in English, made-up data. No AI model installed.</sub>
+
 Documentación: `docs/` (`product-spec`, `architecture`, `data-model`, `ai-spec`, `emergency-spec`, `progress`). Licencia **PolyForm Noncommercial 1.0.0** (`LICENSE`): uso, pruebas y modificaciones libres **sin fines comerciales**; no está permitido venderla ni monetizarla. Atribuciones en `NOTICE.md`.
 
 ## Probar la app (Android)
