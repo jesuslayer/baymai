@@ -21,7 +21,7 @@ export type ModelSpec = {
 const REVISIONS = {
   'ggml-org/gemma-3-1b-it-GGUF': 'f9c28bcd85737ffc5aef028638d3341d49869c27',
   'unsloth/gemma-4-E2B-it-GGUF': '0314792d7f1f7e229411f620751375812bb9faf2',
-  'ggml-org/gemma-4-E2B-it-GGUF': '2a8538c2e2d4687953a86c422c7c623cfd022880',
+  'ggml-org/gemma-4-E2B-it-GGUF': '6938c58e698502037401a5f19f6905f2fb2f7dee',
 } as const;
 const HF = (repo: keyof typeof REVISIONS, file: string) =>
   `https://huggingface.co/${repo}/resolve/${REVISIONS[repo]}/${file}`;
@@ -45,7 +45,7 @@ export const MODEL_CATALOG: ModelSpec[] = [
     description: 'Unos 3,0 GB en total. Lee recetas y resultados en fotos con algo menos de precisión. Para teléfonos con 4 GB de RAM.',
     files: [
       { name: 'gemma-4-E2B-it-Q3_K_S.gguf', url: HF('unsloth/gemma-4-E2B-it-GGUF', 'gemma-4-E2B-it-Q3_K_S.gguf'), sizeBytes: 2_445_652_064, role: 'weights' },
-      { name: 'mmproj-gemma-4-E2B-it-Q8_0.gguf', url: HF('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf'), sizeBytes: 557_368_096, role: 'mmproj' },
+      { name: 'mmproj-gemma-4-E2B-it-Q8_0.gguf', url: HF('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf'), sizeBytes: 557_368_064, role: 'mmproj' },
     ],
     minRamGb: 4,
     vision: true,
@@ -57,7 +57,7 @@ export const MODEL_CATALOG: ModelSpec[] = [
     description: 'Unos 3,7 GB en total. Lee recetas y resultados en fotos. Necesita un teléfono con 6 GB de RAM o más.',
     files: [
       { name: 'gemma-4-E2B-it-Q4_K_M.gguf', url: HF('unsloth/gemma-4-E2B-it-GGUF', 'gemma-4-E2B-it-Q4_K_M.gguf'), sizeBytes: 3_106_738_272, role: 'weights' },
-      { name: 'mmproj-gemma-4-E2B-it-Q8_0.gguf', url: HF('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf'), sizeBytes: 557_368_096, role: 'mmproj' },
+      { name: 'mmproj-gemma-4-E2B-it-Q8_0.gguf', url: HF('ggml-org/gemma-4-E2B-it-GGUF', 'mmproj-gemma-4-E2B-it-Q8_0.gguf'), sizeBytes: 557_368_064, role: 'mmproj' },
     ],
     minRamGb: 6,
     vision: true,

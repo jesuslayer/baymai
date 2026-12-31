@@ -59,8 +59,8 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="dark" />
-      {/* Screens read the database as soon as they mount, so they wait for the gate. */}
-      {(gate === "ready" || gate === "notice") && <Stack screenOptions={{ headerShown: false }} />}
+      {/* Mounted only when ready: screens read the database at once, and screen readers must not reach past the notice. */}
+      {gate === "ready" && <Stack screenOptions={{ headerShown: false }} />}
       <StartGate state={gate} emergencyNumber={number} onAccept={accept} onRetry={start} onReset={reset} />
     </>
   );

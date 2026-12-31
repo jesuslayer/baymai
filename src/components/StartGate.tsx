@@ -86,7 +86,7 @@ function DatabaseError({ onRetry, onReset }: Pick<Props, "onRetry" | "onReset">)
 }
 
 const styles = StyleSheet.create({
-  cover: { ...StyleSheet.absoluteFill, backgroundColor: colors.canvas, paddingTop: 32 },
+  cover: { ...StyleSheet.absoluteFill, backgroundColor: colors.canvas },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   kicker: { color: colors.accent, letterSpacing: 1.5, fontSize: 12, fontWeight: "700" },
   title: { color: colors.ink, fontSize: 26, fontWeight: "700" },

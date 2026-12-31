@@ -104,6 +104,7 @@ export function AddRecordForm({ onSaved }: { onSaved: () => void }) {
                 value={values[index]}
                 onChangeText={(text) => setValues((current) => current.map((v, i) => (i === index ? text : v)))}
                 editable={!saving}
+                autoCorrect={false}
                 autoFocus={index === 0}
                 accessibilityLabel={t(key)}
               />

@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -74,7 +73,7 @@ export default function AssistantScreen() {
     <SafeAreaView style={styles.root} edges={["top"]}>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         keyboardVerticalOffset={0}
       >
         <View style={styles.header}>
@@ -121,6 +120,7 @@ export default function AssistantScreen() {
             placeholderTextColor={colors.muted}
             style={styles.input}
             multiline
+            autoCorrect={false}
             editable={!sending}
             onSubmitEditing={submit}
             blurOnSubmit
