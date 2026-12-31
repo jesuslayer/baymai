@@ -82,6 +82,12 @@
 - Repositorio privado `baymai` creado en la cuenta GitHub del usuario y `master` subido; pendiente transferirlo a la organización `baymai-app` cuando el usuario la cree.
 - Licencia cambiada de MIT a **PolyForm Noncommercial 1.0.0** (2026-10-24, decisión del usuario: nadie puede vender ni monetizar la app). Nadie había recibido el código bajo MIT, así que el cambio no deja derechos previos.
 
+### 2026-12-31 · v0.3.0 lista para publicar
+- `dist/baymai-v0.3.0-arm64.apk`: mismo certificado `CN=BayMai` que v0.2.0, `versionCode 3`, copia de seguridad de Android desactivada. SHA-256 `5724b8e56342f5c6cf55eb285c29a797647aebef3dca56f18b917734153ea43a`.
+- Probado en el emulador con una copia de prueba (`-Pexpo.useLegacyPackaging=true`, solo para el emulador x86): anotar y quitar datos, persistencia, advertencias, alergia en inglés, tarjeta de emergencia, borrar todo, descargar/pausar/reanudar Gemma 3 1B y chatear con ella.
+- Sin probar: teléfono real, actualización desde v0.2.0 y lectura de fotos con Gemma 4 en esta versión.
+- 97 pruebas automáticas y `tsc` correctos.
+
 ## Pendiente
 
 - Probar Gemma 4 E2B con visión (3,7 GB) en el emulador o, mejor, en un teléfono ARM real.
